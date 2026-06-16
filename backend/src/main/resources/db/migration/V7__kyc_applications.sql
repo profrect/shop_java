@@ -1,0 +1,20 @@
+CREATE TABLE kyc_applications (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT COMMENT '实名申请主键ID',
+    user_id BIGINT NOT NULL COMMENT '申请用户ID',
+    real_name VARCHAR(64) NOT NULL COMMENT '真实姓名',
+    document_type VARCHAR(32) NOT NULL COMMENT '证件类型',
+    document_no VARCHAR(96) NOT NULL COMMENT '证件号码',
+    front_image_url VARCHAR(512) NOT NULL COMMENT '证件正面图片地址',
+    back_image_url VARCHAR(512) NULL COMMENT '证件反面图片地址',
+    hold_image_url VARCHAR(512) NULL COMMENT '手持证件图片地址',
+    status VARCHAR(32) NOT NULL DEFAULT 'PENDING' COMMENT '实名审核状态',
+    review_remark VARCHAR(255) NULL COMMENT '审核备注',
+    reviewed_by BIGINT NULL COMMENT '审核管理员ID',
+    reviewed_at DATETIME(6) NULL COMMENT '审核时间',
+    created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) COMMENT '创建时间',
+    updated_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6) COMMENT '更新时间',
+    INDEX idx_kyc_applications_user_id (user_id),
+    INDEX idx_kyc_applications_status_created (status, created_at),
+    CONSTRAINT fk_kyc_application_user FOREIGN KEY (user_id) REFERENCES users(id),
+    CONSTRAINT fk_kyc_application_reviewer FOREIGN KEY (reviewed_by) REFERENCES users(id)
+) COMMENT='实名认证申请表';

@@ -1,0 +1,28 @@
+services:
+  mysql:
+    image: mysql:8.4
+    container_name: task-mall-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: task_mall
+      MYSQL_USER: task_mall
+      MYSQL_PASSWORD: task_mall
+    ports:
+      - "3306:3306"
+    volumes:
+      - task-mall-mysql:/var/lib/mysql
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+
+  redis:
+    image: redis:7.4-alpine
+    container_name: task-mall-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - task-mall-redis:/data
+
+volumes:
+  task-mall-mysql:
+  task-mall-redis:

@@ -1,0 +1,190 @@
+:root {
+  font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  color: #1f2937;
+  background: #f3f4f6;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-width: 1200px;
+  background: #f3f4f6;
+}
+
+.admin-shell {
+  min-height: 100vh;
+}
+
+.sidebar {
+  color: #fff;
+  background: #111827;
+}
+
+.brand {
+  height: 64px;
+  display: flex;
+  align-items: center;
+  padding: 0 20px;
+  font-weight: 800;
+  border-bottom: 1px solid rgb(255 255 255 / 8%);
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: #fff;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.topbar span {
+  display: block;
+  margin-top: 4px;
+  color: #6b7280;
+  font-size: 12px;
+}
+
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.login-shell {
+  display: grid;
+  min-height: 100vh;
+  place-items: center;
+  background: radial-gradient(circle at top left, #dbeafe, transparent 36%), #f3f4f6;
+}
+
+.login-card {
+  width: 420px;
+  border: 0;
+  border-radius: 24px;
+}
+
+.login-card h1 {
+  margin: 8px 0;
+}
+
+.login-card p {
+  margin: 0 0 24px;
+  color: #6b7280;
+}
+
+.eyebrow {
+  margin: 0;
+  color: #2563eb;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+.login-button {
+  width: 100%;
+}
+
+.page-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.metric-card span,
+.metric-card small {
+  display: block;
+  color: #6b7280;
+}
+
+.metric-card strong {
+  display: block;
+  margin: 12px 0 8px;
+  font-size: 28px;
+}
+
+.section-card {
+  margin-top: 16px;
+}
+
+.card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.form-tip {
+  margin-left: 12px;
+  color: #6b7280;
+  font-size: 12px;
+}
+
+.report-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.notification-metric-grid,
+.notification-reminder-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.notification-reminder-grid div {
+  display: grid;
+  gap: 8px;
+  padding: 16px;
+  border-radius: 14px;
+  background: #f9fafb;
+}
+
+.notification-reminder-grid span,
+.notification-reminder-grid small {
+  color: #6b7280;
+}
+
+.notification-reminder-grid strong {
+  font-size: 26px;
+}
+
+.security-admin-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.ranking-preview-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.ranking-preview-card {
+  border-radius: 16px;
+}
+
+.ranking-preview-list {
+  display: grid;
+  gap: 10px;
+}
+
+.ranking-preview-row {
+  display: grid;
+  grid-template-columns: 48px 1fr 150px 72px;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #f9fafb;
+}
+
+.ranking-preview-row span,
+.ranking-preview-row small {
+  color: #6b7280;
+}
