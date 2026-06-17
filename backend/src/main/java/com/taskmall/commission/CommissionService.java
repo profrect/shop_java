@@ -48,7 +48,7 @@ public class CommissionService {
         }
 
         var parent = userRepository.findById(sourceUser.getParentId()).orElse(null);
-        if (parent == null) {
+        if (parent == null || !Boolean.TRUE.equals(parent.getUpgradeRebateEnabled())) {
             return;
         }
 

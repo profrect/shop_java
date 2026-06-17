@@ -166,6 +166,7 @@ public class TaskCenterService {
         }
 
         var user = lockActiveUser(userId);
+        ensureTaskEnabled(user);
         ensureVipEligible(user, item.getRequiredVipLevel());
         ensureNotClaimed(userId, item.getId(), true);
         ensureItemDailyLimit(item);
@@ -317,6 +318,7 @@ public class TaskCenterService {
     @Transactional
     public TaskPlanRecordResponse assignPlan(Long planId, AssignTaskPlanRequest request) {
         var user = lockActiveUser(request.userId());
+        ensureTaskEnabled(user);
         var plan = lockEnabledPlan(planId);
         var planRecord = assignPlanToUser(user, plan, TaskPlanRecordSource.MANUAL, true);
         return toPlanRecordResponses(List.of(planRecord)).getFirst();
@@ -328,6 +330,7 @@ public class TaskCenterService {
     @Transactional
     public List<TaskPlanRecordResponse> autoAssignPlans(Long userId) {
         var user = lockActiveUser(userId);
+        ensureTaskEnabled(user);
         var assigned = new ArrayList<TaskPlanRecord>();
         var plans = planRepository.findByAutoAssignEnabledTrueAndStatusOrderBySortOrderAscIdDesc(TaskPlanStatus.ENABLED);
         for (var candidate : plans) {
@@ -550,6 +553,15 @@ public class TaskCenterService {
             throw new BusinessException("TASK_PLAN_DISABLED", "任务计划已停用");
         }
         return plan;
+    }
+
+    /**
+     * 校验会员是否允许任务中心领取或计划拉入。关闭后不影响已存在任务记录审核。
+     */
+    private void ensureTaskEnabled(User user) {
+        if (!Boolean.TRUE.equals(user.getTaskEnabled())) {
+            throw new BusinessException("TASK_DISABLED_BY_ADMIN", "该会员任务功能已被后台关闭");
+        }
     }
 
     /**

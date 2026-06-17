@@ -79,6 +79,7 @@ public class VipService {
         var targetLevel = vipLevelRepository.findByLevelNoAndEnabledTrue(targetLevelNo)
                 .orElseThrow(() -> new BusinessException("VIP_LEVEL_NOT_FOUND", "VIP 等级不存在或已停用"));
 
+        ensureUpgradeEnabled(user);
         ensureUpgradeTarget(user, targetLevel);
 
         // 先扣款再变更等级，任何一步失败都会由事务回滚，避免用户升级成功但未扣款。
@@ -99,6 +100,15 @@ public class VipService {
         return userRepository.findById(userId)
                 .map(User::getVipLevel)
                 .orElse(0);
+    }
+
+    /**
+     * 校验会员是否允许购买升级。后台关闭后只阻断后续购买，不影响现有等级。
+     */
+    private void ensureUpgradeEnabled(User user) {
+        if (!Boolean.TRUE.equals(user.getUpgradeRebateEnabled())) {
+            throw new BusinessException("VIP_UPGRADE_DISABLED_BY_ADMIN", "该会员 VIP 升级已被后台关闭");
+        }
     }
 
     /**

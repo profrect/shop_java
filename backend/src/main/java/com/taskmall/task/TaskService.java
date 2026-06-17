@@ -103,6 +103,7 @@ public class TaskService {
         }
 
         var user = lockUser(userId);
+        ensureTaskEnabled(user);
         ensureVipEligible(user, task);
         ensureNotClaimed(userId, taskId);
         ensureDailyLimit(user);
@@ -176,6 +177,15 @@ public class TaskService {
     private User lockUser(Long userId) {
         return userRepository.findLockedById(userId)
                 .orElseThrow(() -> new BusinessException("USER_NOT_FOUND", "用户不存在"));
+    }
+
+    /**
+     * 校验会员是否允许领取任务。后台关闭后只阻断后续领取，不影响已领取记录提交和结算。
+     */
+    private void ensureTaskEnabled(User user) {
+        if (!Boolean.TRUE.equals(user.getTaskEnabled())) {
+            throw new BusinessException("TASK_DISABLED_BY_ADMIN", "该会员任务功能已被后台关闭");
+        }
     }
 
     /**

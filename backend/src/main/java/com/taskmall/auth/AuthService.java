@@ -181,6 +181,9 @@ public class AuthService {
         var normalizedInviteCode = inviteCode.trim().toUpperCase();
         var parent = userRepository.findByInviteCode(normalizedInviteCode)
                 .orElseThrow(() -> new BusinessException("INVALID_INVITE_CODE", "邀请码无效"));
+        if (!Boolean.TRUE.equals(parent.getInviteEnabled())) {
+            throw new BusinessException("INVITE_CODE_DISABLED", "邀请码已停用");
+        }
         user.setParentId(parent.getId());
     }
 

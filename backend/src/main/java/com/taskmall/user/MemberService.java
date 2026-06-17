@@ -12,10 +12,13 @@ import com.taskmall.wallet.UserWalletRepository;
 import com.taskmall.wallet.WalletLedger;
 import com.taskmall.wallet.WalletLedgerDirection;
 import com.taskmall.wallet.WalletLedgerRepository;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.security.SecureRandom;
+import java.time.Instant;
 import java.util.Collections;
 import java.util.List;
 import java.util.function.Function;
@@ -24,6 +27,10 @@ import java.util.stream.Collectors;
 @Service
 public class MemberService {
 
+    private static final String DEFAULT_MEMBER_GROUP = "默认";
+    private static final String DEFAULT_LANGUAGE_CODE = "zh-CN";
+    private static final String INVITE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+
     private final UserRepository userRepository;
     private final UserWalletRepository walletRepository;
     private final WalletLedgerRepository walletLedgerRepository;
@@ -31,6 +38,8 @@ public class MemberService {
     private final CommissionService commissionService;
     private final KycApplicationRepository kycApplicationRepository;
     private final VipLevelRepository vipLevelRepository;
+    private final PasswordEncoder passwordEncoder;
+    private final SecureRandom secureRandom = new SecureRandom();
 
     /**
      * 注入用户、钱包、返佣和实名申请依赖，会员中心聚合资料、资金、团队、邀请收益和实名状态数据。
@@ -42,7 +51,8 @@ public class MemberService {
             LoginLogRepository loginLogRepository,
             CommissionService commissionService,
             KycApplicationRepository kycApplicationRepository,
-            VipLevelRepository vipLevelRepository
+            VipLevelRepository vipLevelRepository,
+            PasswordEncoder passwordEncoder
     ) {
         this.userRepository = userRepository;
         this.walletRepository = walletRepository;
@@ -51,6 +61,7 @@ public class MemberService {
         this.commissionService = commissionService;
         this.kycApplicationRepository = kycApplicationRepository;
         this.vipLevelRepository = vipLevelRepository;
+        this.passwordEncoder = passwordEncoder;
     }
 
     /**
@@ -217,15 +228,147 @@ public class MemberService {
     }
 
     /**
+     * 后台查询会员管理筛选项，提供全部、VIP 和分组快捷标签。
+     */
+    @Transactional(readOnly = true)
+    public List<MemberFilterOptionResponse> memberFilterOptions() {
+        var options = new java.util.ArrayList<MemberFilterOptionResponse>();
+        options.add(new MemberFilterOptionResponse("ALL", "全部", userRepository.count()));
+        var maxVipLevel = Math.max(0, userRepository.maxVipLevel());
+        for (var level = 0; level <= maxVipLevel; level++) {
+            options.add(new MemberFilterOptionResponse("VIP" + level, "VIP" + level, userRepository.countByVipLevel(level)));
+        }
+        userRepository.findDistinctMemberGroups().stream()
+                .filter(group -> group != null && !group.isBlank())
+                .forEach(group -> options.add(new MemberFilterOptionResponse("GROUP:" + group, group, userRepository.countByMemberGroup(group))));
+        return options;
+    }
+
+    /**
+     * 后台新增普通会员。该入口只创建账号和空钱包，不写余额，资金仍必须走充值、任务和账变链路。
+     */
+    @Transactional
+    public AdminMemberResponse createAdminMember(CreateAdminMemberRequest request) {
+        var account = normalizeAccount(request.account());
+        if (userRepository.existsByAccount(account)) {
+            throw new BusinessException("ACCOUNT_EXISTS", "账号已存在");
+        }
+        var vipLevel = request.vipLevel() == null ? 0 : request.vipLevel();
+        if (vipLevel < 0 || vipLevelRepository.findByLevelNo(vipLevel).isEmpty()) {
+            throw new BusinessException("VIP_LEVEL_NOT_FOUND", "目标 VIP 等级不存在");
+        }
+
+        var user = new User();
+        user.setAccount(account);
+        user.setPasswordHash(passwordEncoder.encode(request.password()));
+        user.setPasswordUpdatedAt(Instant.now());
+        user.setInviteCode(nextInviteCode());
+        user.setVipLevel(vipLevel);
+        user.setStatus(request.status() == null ? UserStatus.ACTIVE : request.status());
+        user.setMemberGroup(normalizeGroup(request.memberGroup()));
+        user.setLanguageCode(normalizeLanguage(request.languageCode()));
+        user.setWithdrawEnabled(defaultTrue(request.withdrawEnabled()));
+        user.setTaskEnabled(defaultTrue(request.taskEnabled()));
+        user.setUpgradeRebateEnabled(defaultTrue(request.upgradeRebateEnabled()));
+        user.setInviteEnabled(defaultTrue(request.inviteEnabled()));
+        bindAdminParent(user, request.parentId(), request.parentInviteCode());
+
+        var savedUser = userRepository.save(user);
+        var wallet = new UserWallet();
+        wallet.setUserId(savedUser.getId());
+        return AdminMemberResponse.from(savedUser, walletRepository.save(wallet));
+    }
+
+    /**
+     * 后台查询单会员详情，复用会员运营详情模型，包含近期账变、登录轨迹和直属下级。
+     */
+    @Transactional(readOnly = true)
+    public MemberOpsDetailResponse adminMemberDetail(Long userId) {
+        return memberOpsDetail(userId);
+    }
+
+    /**
+     * 后台更新单会员控制项。状态、分组和业务开关只影响后续业务，不回写历史订单和流水。
+     */
+    @Transactional
+    public AdminMemberResponse updateControls(Long userId, UpdateMemberControlsRequest request) {
+        var user = userRepository.findLockedById(userId)
+                .orElseThrow(() -> new BusinessException("USER_NOT_FOUND", "用户不存在"));
+        applyControls(user, request.status(), request.languageCode(), request.memberGroup(), request.withdrawEnabled(), request.taskEnabled(), request.upgradeRebateEnabled(), request.inviteEnabled());
+        userRepository.save(user);
+        var wallet = walletRepository.findByUserId(userId).orElse(null);
+        return AdminMemberResponse.from(user, wallet);
+    }
+
+    /**
+     * 后台批量更新会员控制项。该操作不直接改钱，只维护账号状态、分组和后续业务准入开关。
+     */
+    @Transactional
+    public BatchUpdateMemberControlsResponse batchUpdateControls(BatchUpdateMemberControlsRequest request) {
+        var userIds = normalizeIds(request.userIds());
+        var accountInputs = normalizeAccounts(request.accounts());
+        if (userIds.isEmpty() && accountInputs.isEmpty()) {
+            throw new BusinessException("MEMBER_BATCH_TARGET_EMPTY", "请选择会员或输入会员账号");
+        }
+        var usersById = userIds.isEmpty()
+                ? Collections.<Long, User>emptyMap()
+                : userRepository.findAllById(userIds).stream().collect(Collectors.toMap(User::getId, Function.identity()));
+        var usersByAccount = accountInputs.stream()
+                .map(account -> userRepository.findByAccount(normalizeAccount(account)).orElse(null))
+                .filter(user -> user != null)
+                .collect(Collectors.toMap(User::getAccount, Function.identity(), (left, right) -> left));
+        var missingAccounts = accountInputs.stream()
+                .map(this::normalizeAccount)
+                .filter(account -> !usersByAccount.containsKey(account))
+                .toList();
+        var targetUsers = java.util.stream.Stream.concat(usersById.values().stream(), usersByAccount.values().stream())
+                .collect(Collectors.toMap(User::getId, Function.identity(), (left, right) -> left))
+                .values()
+                .stream()
+                .toList();
+        if (targetUsers.isEmpty()) {
+            throw new BusinessException("MEMBER_BATCH_TARGET_NOT_FOUND", "没有匹配到可调整的会员");
+        }
+
+        var updatedUsers = targetUsers.stream()
+                .map(user -> {
+                    var locked = userRepository.findLockedById(user.getId())
+                            .orElseThrow(() -> new BusinessException("USER_NOT_FOUND", "用户不存在"));
+                    applyControls(locked, request.status(), request.languageCode(), request.memberGroup(), request.withdrawEnabled(), request.taskEnabled(), request.upgradeRebateEnabled(), request.inviteEnabled());
+                    return userRepository.save(locked);
+                })
+                .toList();
+        var walletsByUserId = walletsByUserId(updatedUsers.stream().map(User::getId).toList());
+        var responses = updatedUsers.stream()
+                .map(user -> AdminMemberResponse.from(user, walletsByUserId.get(user.getId())))
+                .toList();
+        return new BatchUpdateMemberControlsResponse(responses.size(), responses, missingAccounts);
+    }
+
+    /**
      * 后台查询会员列表，并合并钱包余额，方便运营同时查看账号状态和资金状态。
      */
     @Transactional(readOnly = true)
-    public List<AdminMemberResponse> adminMembers() {
-        var users = userRepository.findAllByOrderByIdDesc();
+    public List<AdminMemberResponse> adminMembers(String keyword, Integer vipLevel, UserStatus status, KycStatus kycStatus, String memberGroup) {
+        var users = userRepository.findAllByOrderByIdDesc().stream()
+                .filter(user -> matchesKeyword(user, keyword))
+                .filter(user -> vipLevel == null || vipLevel.equals(user.getVipLevel()))
+                .filter(user -> status == null || status == user.getStatus())
+                .filter(user -> kycStatus == null || kycStatus == user.getKycStatus())
+                .filter(user -> isBlank(memberGroup) || normalizeGroup(memberGroup).equals(user.getMemberGroup()))
+                .toList();
         var walletsByUserId = walletsByUserId(users.stream().map(User::getId).toList());
         return users.stream()
                 .map(user -> AdminMemberResponse.from(user, walletsByUserId.get(user.getId())))
                 .toList();
+    }
+
+    /**
+     * 后台查询会员列表，并合并钱包余额，方便运营同时查看账号状态和资金状态。
+     */
+    @Transactional(readOnly = true)
+    public List<AdminMemberResponse> adminMembers() {
+        return adminMembers(null, null, null, null, null);
     }
 
     /**
@@ -392,9 +535,155 @@ public class MemberService {
         }
         return accounts.stream()
                 .filter(account -> account != null && !account.isBlank())
-                .map(String::trim)
+                .map(this::normalizeAccount)
                 .distinct()
                 .toList();
+    }
+
+    /**
+     * 统一规范化会员账号，后台新增和批量输入与注册登录保持同一口径。
+     */
+    private String normalizeAccount(String account) {
+        if (account == null || account.isBlank()) {
+            throw new BusinessException("ACCOUNT_REQUIRED", "会员账号不能为空");
+        }
+        return account.trim().toLowerCase();
+    }
+
+    /**
+     * 生成唯一邀请码。后台新增会员和前台注册共用同样长度和字符集。
+     */
+    private String nextInviteCode() {
+        for (var attempts = 0; attempts < 10; attempts++) {
+            var code = randomInviteCode();
+            if (!userRepository.existsByInviteCode(code)) {
+                return code;
+            }
+        }
+        throw new BusinessException("INVITE_CODE_GENERATE_FAILED", "邀请码生成失败");
+    }
+
+    /**
+     * 生成 8 位随机邀请码，去掉容易混淆的字符。
+     */
+    private String randomInviteCode() {
+        var builder = new StringBuilder(8);
+        for (var index = 0; index < 8; index++) {
+            builder.append(INVITE_ALPHABET.charAt(secureRandom.nextInt(INVITE_ALPHABET.length())));
+        }
+        return builder.toString();
+    }
+
+    /**
+     * 后台新增会员时绑定上级，支持直接填上级 ID 或邀请码，但不能同时指定两个不一致的上级。
+     */
+    private void bindAdminParent(User user, Long parentId, String parentInviteCode) {
+        User parentById = null;
+        User parentByInviteCode = null;
+        if (parentId != null) {
+            if (parentId <= 0) {
+                throw new BusinessException("PARENT_USER_INVALID", "上级会员无效");
+            }
+            parentById = userRepository.findById(parentId)
+                    .orElseThrow(() -> new BusinessException("PARENT_USER_NOT_FOUND", "上级会员不存在"));
+        }
+        if (parentInviteCode != null && !parentInviteCode.isBlank()) {
+            parentByInviteCode = userRepository.findByInviteCode(parentInviteCode.trim().toUpperCase())
+                    .orElseThrow(() -> new BusinessException("PARENT_INVITE_CODE_INVALID", "上级邀请码无效"));
+        }
+        if (parentById != null && parentByInviteCode != null && !parentById.getId().equals(parentByInviteCode.getId())) {
+            throw new BusinessException("PARENT_USER_CONFLICT", "上级 ID 与邀请码不一致");
+        }
+        var parent = parentById == null ? parentByInviteCode : parentById;
+        if (parent != null) {
+            if (!Boolean.TRUE.equals(parent.getInviteEnabled())) {
+                throw new BusinessException("PARENT_INVITE_DISABLED", "上级邀请码已停用");
+            }
+            user.setParentId(parent.getId());
+        }
+    }
+
+    /**
+     * 应用后台会员控制项。空字段表示不改变原值，布尔字段支持明确打开或关闭。
+     */
+    private void applyControls(
+            User user,
+            UserStatus status,
+            String languageCode,
+            String memberGroup,
+            Boolean withdrawEnabled,
+            Boolean taskEnabled,
+            Boolean upgradeRebateEnabled,
+            Boolean inviteEnabled
+    ) {
+        if (status != null) {
+            user.setStatus(status);
+        }
+        if (languageCode != null) {
+            user.setLanguageCode(normalizeLanguage(languageCode));
+        }
+        if (memberGroup != null) {
+            user.setMemberGroup(normalizeGroup(memberGroup));
+        }
+        if (withdrawEnabled != null) {
+            user.setWithdrawEnabled(withdrawEnabled);
+        }
+        if (taskEnabled != null) {
+            user.setTaskEnabled(taskEnabled);
+        }
+        if (upgradeRebateEnabled != null) {
+            user.setUpgradeRebateEnabled(upgradeRebateEnabled);
+        }
+        if (inviteEnabled != null) {
+            user.setInviteEnabled(inviteEnabled);
+        }
+    }
+
+    /**
+     * 会员分组空白时统一进入默认分组，避免后台筛选出现多个空值口径。
+     */
+    private String normalizeGroup(String memberGroup) {
+        if (memberGroup == null || memberGroup.isBlank()) {
+            return DEFAULT_MEMBER_GROUP;
+        }
+        return memberGroup.trim();
+    }
+
+    /**
+     * 语言编码空白时使用默认语言，后台仅做长度边界，不绑定具体语言表。
+     */
+    private String normalizeLanguage(String languageCode) {
+        if (languageCode == null || languageCode.isBlank()) {
+            return DEFAULT_LANGUAGE_CODE;
+        }
+        return languageCode.trim();
+    }
+
+    /**
+     * 后台新增会员的业务开关默认开启，只有明确传 false 时才关闭。
+     */
+    private Boolean defaultTrue(Boolean value) {
+        return value == null || value;
+    }
+
+    /**
+     * 会员列表关键词支持账号、邀请码和 ID 精确命中，便于后台快速定位。
+     */
+    private boolean matchesKeyword(User user, String keyword) {
+        if (isBlank(keyword)) {
+            return true;
+        }
+        var normalized = keyword.trim().toLowerCase();
+        return user.getId().toString().equals(normalized)
+                || user.getAccount().toLowerCase().contains(normalized)
+                || user.getInviteCode().toLowerCase().contains(normalized);
+    }
+
+    /**
+     * 判断文本是否为空白，服务层筛选和配置清理共用。
+     */
+    private boolean isBlank(String value) {
+        return value == null || value.isBlank();
     }
 
     /**

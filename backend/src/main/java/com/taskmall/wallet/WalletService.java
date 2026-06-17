@@ -504,6 +504,9 @@ public class WalletService {
         if (user.getKycStatus() != KycStatus.VERIFIED) {
             throw new BusinessException("KYC_REQUIRED", "完成实名审核后才能提现");
         }
+        if (!Boolean.TRUE.equals(user.getWithdrawEnabled())) {
+            throw new BusinessException("WITHDRAW_DISABLED_BY_ADMIN", "该会员提现已被后台关闭");
+        }
     }
 
     /**

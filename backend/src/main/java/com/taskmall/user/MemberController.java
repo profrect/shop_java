@@ -9,6 +9,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import jakarta.validation.Valid;
 
@@ -100,12 +101,66 @@ public class MemberController {
     }
 
     /**
+     * 后台查询会员管理筛选项，包含全部、VIP 和分组快捷标签。
+     */
+    @GetMapping("/admin/members/filter-options")
+    public ApiResponse<List<MemberFilterOptionResponse>> memberFilterOptions() {
+        SecurityContext.requireAdmin();
+        return ApiResponse.ok(memberService.memberFilterOptions());
+    }
+
+    /**
+     * 后台新增普通会员。该入口只创建账号和空钱包，不写余额。
+     */
+    @PostMapping("/admin/members")
+    public ApiResponse<AdminMemberResponse> createAdminMember(@Valid @RequestBody CreateAdminMemberRequest request) {
+        SecurityContext.requireAdmin();
+        return ApiResponse.ok(memberService.createAdminMember(request));
+    }
+
+    /**
      * 后台查询全部会员，合并会员状态、VIP、邀请关系和钱包余额。
      */
     @GetMapping("/admin/members")
-    public ApiResponse<List<AdminMemberResponse>> adminMembers() {
+    public ApiResponse<List<AdminMemberResponse>> adminMembers(
+            @RequestParam(required = false) String keyword,
+            @RequestParam(required = false) Integer vipLevel,
+            @RequestParam(required = false) UserStatus status,
+            @RequestParam(required = false) KycStatus kycStatus,
+            @RequestParam(required = false) String memberGroup
+    ) {
         SecurityContext.requireAdmin();
-        return ApiResponse.ok(memberService.adminMembers());
+        return ApiResponse.ok(memberService.adminMembers(keyword, vipLevel, status, kycStatus, memberGroup));
+    }
+
+    /**
+     * 后台查询单会员详情，只读展示账变、登录轨迹和直属下级。
+     */
+    @GetMapping("/admin/members/{userId}")
+    public ApiResponse<MemberOpsDetailResponse> adminMemberDetail(@PathVariable Long userId) {
+        SecurityContext.requireAdmin();
+        return ApiResponse.ok(memberService.adminMemberDetail(userId));
+    }
+
+    /**
+     * 后台更新会员控制项，包含账号状态、分组、语言和业务准入开关。
+     */
+    @PutMapping("/admin/members/{userId}/controls")
+    public ApiResponse<AdminMemberResponse> updateControls(
+            @PathVariable Long userId,
+            @Valid @RequestBody UpdateMemberControlsRequest request
+    ) {
+        SecurityContext.requireAdmin();
+        return ApiResponse.ok(memberService.updateControls(userId, request));
+    }
+
+    /**
+     * 后台批量更新会员控制项，不直接改钱、不补单、不写钱包账变。
+     */
+    @PostMapping("/admin/members/batch-controls")
+    public ApiResponse<BatchUpdateMemberControlsResponse> batchUpdateControls(@Valid @RequestBody BatchUpdateMemberControlsRequest request) {
+        SecurityContext.requireAdmin();
+        return ApiResponse.ok(memberService.batchUpdateControls(request));
     }
 
     /**

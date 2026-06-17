@@ -60,6 +60,24 @@ public class User {
     @Column(nullable = false, length = 32)
     private KycStatus kycStatus = KycStatus.UNVERIFIED;
 
+    @Column(nullable = false, length = 64)
+    private String memberGroup = "默认";
+
+    @Column(nullable = false, length = 16)
+    private String languageCode = "zh-CN";
+
+    @Column(nullable = false)
+    private Boolean withdrawEnabled = true;
+
+    @Column(nullable = false)
+    private Boolean taskEnabled = true;
+
+    @Column(nullable = false)
+    private Boolean upgradeRebateEnabled = true;
+
+    @Column(nullable = false)
+    private Boolean inviteEnabled = true;
+
     @Column(nullable = false, updatable = false)
     private Instant createdAt;
 
@@ -299,6 +317,90 @@ public class User {
      */
     public void setKycStatus(KycStatus kycStatus) {
         this.kycStatus = kycStatus;
+    }
+
+    /**
+     * 返回后台会员分组，分组只作为运营筛选和批量管理口径，不影响资金账变。
+     */
+    public String getMemberGroup() {
+        return memberGroup;
+    }
+
+    /**
+     * 设置后台会员分组，空白值应由服务层归一为默认分组。
+     */
+    public void setMemberGroup(String memberGroup) {
+        this.memberGroup = memberGroup;
+    }
+
+    /**
+     * 返回会员语言偏好，后台会员管理和内容展示可用它做运营筛选。
+     */
+    public String getLanguageCode() {
+        return languageCode;
+    }
+
+    /**
+     * 设置会员语言偏好，服务层负责限制长度和默认值。
+     */
+    public void setLanguageCode(String languageCode) {
+        this.languageCode = languageCode;
+    }
+
+    /**
+     * 返回是否允许提现，后台关闭后会员提现申请会被后端拒绝。
+     */
+    public Boolean getWithdrawEnabled() {
+        return withdrawEnabled;
+    }
+
+    /**
+     * 设置提现开关，只控制后续提现申请，不改动既有订单和余额。
+     */
+    public void setWithdrawEnabled(Boolean withdrawEnabled) {
+        this.withdrawEnabled = withdrawEnabled;
+    }
+
+    /**
+     * 返回是否允许领取任务，后台关闭后普通任务和任务中心领取都会被拒绝。
+     */
+    public Boolean getTaskEnabled() {
+        return taskEnabled;
+    }
+
+    /**
+     * 设置任务开关，只控制后续领取，不改动已领取记录。
+     */
+    public void setTaskEnabled(Boolean taskEnabled) {
+        this.taskEnabled = taskEnabled;
+    }
+
+    /**
+     * 返回是否允许返佣收益，关闭后该会员作为上级时不再获得新返佣。
+     */
+    public Boolean getUpgradeRebateEnabled() {
+        return upgradeRebateEnabled;
+    }
+
+    /**
+     * 设置返佣收益开关，只影响后续返佣结算。
+     */
+    public void setUpgradeRebateEnabled(Boolean upgradeRebateEnabled) {
+        this.upgradeRebateEnabled = upgradeRebateEnabled;
+    }
+
+    /**
+     * 返回邀请码是否启用，关闭后新注册用户不能再绑定该会员的邀请码。
+     */
+    public Boolean getInviteEnabled() {
+        return inviteEnabled;
+    }
+
+    /**
+     * 设置邀请开关，只影响后续注册绑定，不改变历史团队关系。
+     */
+    public void setInviteEnabled(Boolean inviteEnabled) {
+        this.inviteEnabled = inviteEnabled;
     }
 
     /**

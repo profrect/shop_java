@@ -917,11 +917,68 @@ export type AdminMember = {
   kycStatus: KycStatus
   inviteCode: string
   parentId?: number
+  memberGroup: string
+  languageCode: string
+  withdrawEnabled: boolean
+  taskEnabled: boolean
+  upgradeRebateEnabled: boolean
+  inviteEnabled: boolean
   status: UserStatus
   availableBalance: number
   frozenBalance: number
   createdAt: string
   updatedAt: string
+}
+
+export type AdminMemberFilters = {
+  keyword?: string
+  vipLevel?: number
+  status?: UserStatus
+  kycStatus?: KycStatus
+  memberGroup?: string
+}
+
+export type MemberFilterOption = {
+  key: string
+  label: string
+  count: number
+}
+
+export type CreateAdminMemberPayload = {
+  account: string
+  password: string
+  vipLevel?: number
+  parentId?: number
+  parentInviteCode?: string
+  status?: UserStatus
+  languageCode?: string
+  memberGroup?: string
+  withdrawEnabled?: boolean
+  taskEnabled?: boolean
+  upgradeRebateEnabled?: boolean
+  inviteEnabled?: boolean
+}
+
+export type UpdateMemberControlsPayload = {
+  status?: UserStatus
+  languageCode?: string
+  memberGroup?: string
+  withdrawEnabled?: boolean
+  taskEnabled?: boolean
+  upgradeRebateEnabled?: boolean
+  inviteEnabled?: boolean
+  remark?: string
+}
+
+export type BatchUpdateMemberControlsPayload = UpdateMemberControlsPayload & {
+  userIds?: number[]
+  accounts?: string[]
+}
+
+export type BatchUpdateMemberControlsResponse = {
+  updatedCount: number
+  updatedMembers: AdminMember[]
+  missingAccounts: string[]
 }
 
 export type MemberOpsOverview = {
@@ -1581,7 +1638,19 @@ export const api = {
   updateRegulatoryAgency: (agencyId: number, payload: SaveRegulatoryAgencyPayload) =>
     unwrap<RegulatoryAgency>(http.put(`/content/admin/regulatory-agencies/${agencyId}`, payload)),
   // 查询后台会员列表，包含账号状态、VIP、邀请关系和钱包余额。
-  adminMembers: () => unwrap<AdminMember[]>(http.get('/member/admin/members')),
+  adminMembers: (filters?: AdminMemberFilters) => unwrap<AdminMember[]>(http.get('/member/admin/members', { params: filters })),
+  // 查询会员管理筛选项，包含 VIP 分组和会员分组。
+  memberFilterOptions: () => unwrap<MemberFilterOption[]>(http.get('/member/admin/members/filter-options')),
+  // 后台新增普通会员，只创建账号和空钱包，不写入余额。
+  createAdminMember: (payload: CreateAdminMemberPayload) => unwrap<AdminMember>(http.post('/member/admin/members', payload)),
+  // 查询会员详情，只读展示账变、登录轨迹和直属团队。
+  adminMemberDetail: (userId: number) => unwrap<MemberOpsDetail>(http.get(`/member/admin/members/${userId}`)),
+  // 更新会员控制项，包含分组、语言、账号状态和业务准入开关。
+  updateMemberControls: (userId: number, payload: UpdateMemberControlsPayload) =>
+    unwrap<AdminMember>(http.put(`/member/admin/members/${userId}/controls`, payload)),
+  // 批量更新会员控制项，不直接改钱、不补单、不写钱包账变。
+  batchUpdateMemberControls: (payload: BatchUpdateMemberControlsPayload) =>
+    unwrap<BatchUpdateMemberControlsResponse>(http.post('/member/admin/members/batch-controls', payload)),
   // 查询会员运营概览，只读汇总会员规模、状态和钱包余额。
   memberOpsOverview: () => unwrap<MemberOpsOverview>(http.get('/member/admin/ops/overview')),
   // 查询会员运营列表，合并团队、余额和最近登录状态。

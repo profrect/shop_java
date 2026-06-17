@@ -31,6 +31,28 @@ public interface UserRepository extends JpaRepository<User, Long> {
     Optional<User> findByInviteCode(String inviteCode);
 
     /**
+     * 后台按会员分组查询，会员管理页用它生成分组筛选标签。
+     */
+    @Query("select distinct appUser.memberGroup from User appUser order by appUser.memberGroup asc")
+    List<String> findDistinctMemberGroups();
+
+    /**
+     * 统计指定 VIP 等级会员数量，会员管理页用它生成 VIP 分组标签。
+     */
+    long countByVipLevel(Integer vipLevel);
+
+    /**
+     * 统计指定分组会员数量，会员管理页用它展示分组规模。
+     */
+    long countByMemberGroup(String memberGroup);
+
+    /**
+     * 统计最高 VIP 等级，用于后台生成 VIP 分组范围。
+     */
+    @Query("select coalesce(max(appUser.vipLevel), 0) from User appUser")
+    Integer maxVipLevel();
+
+    /**
      * 统计直属下级数量，用于账户页展示团队规模。
      */
     long countByParentId(Long parentId);
