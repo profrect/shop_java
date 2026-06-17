@@ -87,20 +87,41 @@ const expandMessages = (messages: Record<string, string>) => {
 }
 
 // 设置当前语言并持久化到本地，首页等内容接口会用同一语言参数请求服务端运营内容。
+const setRuntimeLocale = (languageCode: string) => {
+  const global = i18n.global as unknown as { locale: { value: string } | string }
+  if (typeof global.locale === 'string') {
+    global.locale = languageCode
+  } else {
+    global.locale.value = languageCode
+  }
+}
+
+const setRuntimeFallbackLocale = (languageCode: string) => {
+  const global = i18n.global as unknown as { fallbackLocale: { value: string } | string }
+  if (typeof global.fallbackLocale === 'string') {
+    global.fallbackLocale = languageCode
+  } else {
+    global.fallbackLocale.value = languageCode
+  }
+}
+
 export const setLocale = (languageCode: string) => {
-  i18n.global.locale.value = languageCode
+  setRuntimeLocale(languageCode)
   localStorage.setItem(LOCALE_STORAGE_KEY, languageCode)
 }
 
 // 读取当前语言，统一给页面请求和语言切换器使用，避免各页面自行读取本地存储造成状态分叉。
-export const currentLocale = () => i18n.global.locale.value
+export const currentLocale = () => {
+  const locale = (i18n.global as unknown as { locale: { value: string } | string }).locale
+  return typeof locale === 'string' ? locale : locale.value
+}
 
 // 从服务端加载语言资源。接口失败时保留本地中文基础资源，不阻断前台核心业务入口。
 export const loadLocaleBundle = async (languageCode = currentLocale()): Promise<LocaleState> => {
   try {
     const bundle = await api.i18nBundle(languageCode)
-    i18n.global.setLocaleMessage(bundle.languageCode, expandMessages(bundle.messages))
-    i18n.global.fallbackLocale.value = bundle.defaultLanguageCode
+    i18n.global.setLocaleMessage(bundle.languageCode as 'zh-CN', expandMessages(bundle.messages) as typeof baseMessages[typeof DEFAULT_LOCALE])
+    setRuntimeFallbackLocale(bundle.defaultLanguageCode)
     setLocale(bundle.languageCode)
     return {
       current: bundle.languageCode,

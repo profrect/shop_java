@@ -1,17 +1,17 @@
 <template>
   <main class="app-shell with-nav">
-    <van-nav-bar title="任务中心" fixed placeholder />
+    <van-nav-bar :title="pageText.navTitle" fixed placeholder />
 
     <section class="task-center-hero">
-      <span class="eyebrow">TASK CENTER</span>
-      <h1>商品、视频与 VA 任务计划</h1>
-      <p>任务中心奖励必须在提交后由后台审核，通过后才会进入钱包可用余额。</p>
-      <van-button round type="primary" :loading="autoAssigning" @click="autoAssignPlans">自动拉入计划</van-button>
+      <span class="eyebrow">{{ pageText.eyebrow }}</span>
+      <h1>{{ pageText.heroTitle }}</h1>
+      <p>{{ pageText.heroDesc }}</p>
+      <van-button round type="primary" :loading="autoAssigning" @click="autoAssignPlans">{{ pageText.autoAssignButton }}</van-button>
     </section>
 
     <section class="task-summary">
       <div>
-        <span>可领任务</span>
+        <span>{{ pageText.itemSummaryLabel }}</span>
         <strong>{{ claimableCount }}</strong>
       </div>
       <div>
@@ -19,23 +19,23 @@
         <strong>{{ pendingCount }}</strong>
       </div>
       <div>
-        <span>计划中</span>
+        <span>{{ pageText.planSummaryLabel }}</span>
         <strong>{{ activePlanCount }}</strong>
       </div>
     </section>
 
     <van-pull-refresh v-model="refreshing" @refresh="reload">
       <van-tabs v-model:active="activeTab" shrink>
-        <van-tab title="任务" name="items">
+        <van-tab :title="pageText.itemsTab" name="items">
           <van-cell v-for="item in items" :key="item.id" class="task-card task-center-card">
             <template #title>
               <div class="task-meta">
                 <strong>{{ item.title }}</strong>
-                <span>{{ item.description || item.proofRequirement || '完成任务后提交凭证，等待后台审核。' }}</span>
+                <span>{{ item.description || item.proofRequirement || pageText.itemFallback }}</span>
                 <small>
                   {{ taskTypeText(item.taskType) }} · VIP{{ item.requiredVipLevel }} 起 · {{ rewardModeText(item.rewardMode) }}
                 </small>
-                <small v-if="item.productName">商品：{{ item.productName }}</small>
+                <small v-if="item.productName">{{ pageText.productLabel }}：{{ item.productName }}</small>
                 <small v-if="item.minAvailableBalance > 0">余额满 {{ money(item.minAvailableBalance) }} USDT 可领</small>
                 <small v-if="item.recordStatus">状态：{{ recordText(item.recordStatus) }}</small>
               </div>
@@ -53,16 +53,16 @@
               </div>
             </template>
           </van-cell>
-          <van-empty v-if="!items.length" description="暂无任务中心任务" />
+          <van-empty v-if="!items.length" :description="pageText.emptyItems" />
         </van-tab>
 
-        <van-tab title="计划" name="plans">
+        <van-tab :title="pageText.plansTab" name="plans">
           <van-cell-group inset>
             <van-cell v-for="plan in plans" :key="plan.id" class="task-card">
               <template #title>
                 <div class="task-meta">
                   <strong>{{ plan.name }}</strong>
-                  <span>{{ plan.description || '计划会按顺序生成任务记录，完成审核后推进进度。' }}</span>
+                  <span>{{ plan.description || pageText.planFallback }}</span>
                   <small>VIP{{ plan.requiredVipLevel }} 起 · {{ plan.autoAssignEnabled ? '自动拉入' : '人工分配' }}</small>
                   <small>{{ plan.taskItemTitles.length ? plan.taskItemTitles.join(' / ') : '暂无计划任务' }}</small>
                 </div>
@@ -76,7 +76,7 @@
               </template>
             </van-cell>
           </van-cell-group>
-          <van-empty v-if="!plans.length" description="暂无任务计划" />
+          <van-empty v-if="!plans.length" :description="pageText.emptyPlans" />
         </van-tab>
 
         <van-tab title="记录" name="records">
@@ -116,8 +116,8 @@
 
     <van-popup v-model:show="submitVisible" round position="bottom">
       <section class="wallet-form">
-        <h2>提交任务凭证</h2>
-        <p>{{ selectedItem?.proofRequirement || '请提交可核验的文字说明、截图地址或完成备注。' }}</p>
+        <h2>{{ pageText.submitTitle }}</h2>
+        <p>{{ selectedItem?.proofRequirement || pageText.submitHint }}</p>
         <van-form @submit="submitRecord">
           <van-field v-model="submitForm.proofText" name="proofText" label="文字凭证" type="textarea" rows="3" placeholder="请输入任务完成说明或链接" />
           <van-field v-model="submitForm.proofImageUrl" name="proofImageUrl" label="截图地址" placeholder="请输入截图地址" />
@@ -135,12 +135,13 @@
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { showFailToast, showSuccessToast } from 'vant'
-import { api, type TaskCenterItem, type TaskCenterItemType, type TaskCenterRecordItem, type TaskCenterRecordStatus, type TaskCenterRewardMode, type TaskPlanItem, type TaskPlanRecordItem, type TaskPlanRecordStatus } from '../api'
+import { api, type SiteConfig, type TaskCenterItem, type TaskCenterItemType, type TaskCenterRecordItem, type TaskCenterRecordStatus, type TaskCenterRewardMode, type TaskPlanItem, type TaskPlanRecordItem, type TaskPlanRecordStatus } from '../api'
 import BottomNav from '../components/BottomNav.vue'
 import { useSessionStore } from '../stores/session'
 
 const router = useRouter()
 const session = useSessionStore()
+const siteConfig = ref<SiteConfig | null>(null)
 const items = ref<TaskCenterItem[]>([])
 const plans = ref<TaskPlanItem[]>([])
 const records = ref<TaskCenterRecordItem[]>([])
@@ -157,6 +158,45 @@ const submitForm = reactive({
   proofText: '',
   proofImageUrl: '',
   note: '',
+})
+
+// 投资项目模式复用任务中心商品、计划和审核入账链路，只切换前台展示口径。
+const investmentMode = computed(() => siteConfig.value?.systemPlayMode === 'INVESTMENT_PROJECT')
+
+const pageText = computed(() => investmentMode.value ? {
+  navTitle: '投资项目',
+  eyebrow: 'INVESTMENT PROJECT',
+  heroTitle: '投资项目与收益计划',
+  heroDesc: '投资项目复用任务中心商品、任务和计划链路，收益必须提交审核后才会进入钱包可用余额。',
+  autoAssignButton: '自动匹配项目',
+  itemSummaryLabel: '可参与项目',
+  planSummaryLabel: '项目计划',
+  itemsTab: '项目',
+  plansTab: '计划',
+  productLabel: '项目',
+  itemFallback: '参与项目后提交凭证，等待后台审核。',
+  planFallback: '计划会按顺序生成项目记录，完成审核后推进进度。',
+  emptyItems: '暂无投资项目',
+  emptyPlans: '暂无项目计划',
+  submitTitle: '提交项目凭证',
+  submitHint: '请提交可核验的文字说明、截图地址或完成备注。',
+} : {
+  navTitle: '任务中心',
+  eyebrow: 'TASK CENTER',
+  heroTitle: '商品、视频与 VA 任务计划',
+  heroDesc: '任务中心奖励必须在提交后由后台审核，通过后才会进入钱包可用余额。',
+  autoAssignButton: '自动拉入计划',
+  itemSummaryLabel: '可领任务',
+  planSummaryLabel: '计划中',
+  itemsTab: '任务',
+  plansTab: '计划',
+  productLabel: '商品',
+  itemFallback: '完成任务后提交凭证，等待后台审核。',
+  planFallback: '计划会按顺序生成任务记录，完成审核后推进进度。',
+  emptyItems: '暂无任务中心任务',
+  emptyPlans: '暂无任务计划',
+  submitTitle: '提交任务凭证',
+  submitHint: '请提交可核验的文字说明、截图地址或完成备注。',
 })
 
 // 可领任务只统计未生成领取记录的任务，帮助用户快速判断剩余可操作任务。
@@ -236,12 +276,14 @@ const planStatusText = (status: TaskPlanRecordStatus) => {
 const reload = async () => {
   try {
     await session.loadOverview()
-    const [nextItems, nextPlans, nextRecords, nextPlanRecords] = await Promise.all([
+    const [nextSiteConfig, nextItems, nextPlans, nextRecords, nextPlanRecords] = await Promise.all([
+      api.homeContent().then((content) => content.siteConfig),
       api.taskCenterItems(),
       api.taskCenterPlans(),
       session.isLoggedIn ? api.taskCenterRecords() : Promise.resolve([]),
       session.isLoggedIn ? api.taskPlanRecords() : Promise.resolve([]),
     ])
+    siteConfig.value = nextSiteConfig
     items.value = nextItems
     plans.value = nextPlans
     records.value = nextRecords

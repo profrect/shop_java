@@ -3,11 +3,19 @@ package com.taskmall.user;
 import com.taskmall.commission.CommissionRecordResponse;
 import com.taskmall.common.BusinessException;
 import com.taskmall.commission.CommissionService;
+import com.taskmall.securityaccount.LoginLog;
+import com.taskmall.securityaccount.LoginLogRepository;
+import com.taskmall.securityaccount.LoginLogResponse;
+import com.taskmall.vip.VipLevelRepository;
 import com.taskmall.wallet.UserWallet;
 import com.taskmall.wallet.UserWalletRepository;
+import com.taskmall.wallet.WalletLedger;
+import com.taskmall.wallet.WalletLedgerDirection;
+import com.taskmall.wallet.WalletLedgerRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.util.Collections;
 import java.util.List;
 import java.util.function.Function;
@@ -18,8 +26,11 @@ public class MemberService {
 
     private final UserRepository userRepository;
     private final UserWalletRepository walletRepository;
+    private final WalletLedgerRepository walletLedgerRepository;
+    private final LoginLogRepository loginLogRepository;
     private final CommissionService commissionService;
     private final KycApplicationRepository kycApplicationRepository;
+    private final VipLevelRepository vipLevelRepository;
 
     /**
      * 注入用户、钱包、返佣和实名申请依赖，会员中心聚合资料、资金、团队、邀请收益和实名状态数据。
@@ -27,13 +38,19 @@ public class MemberService {
     public MemberService(
             UserRepository userRepository,
             UserWalletRepository walletRepository,
+            WalletLedgerRepository walletLedgerRepository,
+            LoginLogRepository loginLogRepository,
             CommissionService commissionService,
-            KycApplicationRepository kycApplicationRepository
+            KycApplicationRepository kycApplicationRepository,
+            VipLevelRepository vipLevelRepository
     ) {
         this.userRepository = userRepository;
         this.walletRepository = walletRepository;
+        this.walletLedgerRepository = walletLedgerRepository;
+        this.loginLogRepository = loginLogRepository;
         this.commissionService = commissionService;
         this.kycApplicationRepository = kycApplicationRepository;
+        this.vipLevelRepository = vipLevelRepository;
     }
 
     /**
@@ -144,6 +161,62 @@ public class MemberService {
     }
 
     /**
+     * 后台查询会员运营概览，聚合会员状态和钱包余额，不产生任何业务写入。
+     */
+    @Transactional(readOnly = true)
+    public MemberOpsOverviewResponse memberOpsOverview() {
+        return new MemberOpsOverviewResponse(
+                userRepository.count(),
+                userRepository.countByStatus(UserStatus.ACTIVE),
+                userRepository.countByStatus(UserStatus.DISABLED),
+                userRepository.countByKycStatus(KycStatus.VERIFIED),
+                walletRepository.sumAvailableBalance(),
+                walletRepository.sumFrozenBalance()
+        );
+    }
+
+    /**
+     * 后台查询会员运营列表，合并钱包余额、直属人数和最近登录来源，保持只读运营视图。
+     */
+    @Transactional(readOnly = true)
+    public List<MemberOpsMemberResponse> memberOpsMembers() {
+        var users = userRepository.findAllByOrderByIdDesc();
+        var walletsByUserId = walletsByUserId(users.stream().map(User::getId).toList());
+        return users.stream()
+                .map(user -> toMemberOpsMember(user, walletsByUserId.get(user.getId())))
+                .toList();
+    }
+
+    /**
+     * 后台查询单会员运营详情，包含近期钱包流水、登录记录和直属下级，只用于排查与运营辅助。
+     */
+    @Transactional(readOnly = true)
+    public MemberOpsDetailResponse memberOpsDetail(Long userId) {
+        var user = userRepository.findById(userId)
+                .orElseThrow(() -> new BusinessException("USER_NOT_FOUND", "用户不存在"));
+        var wallet = walletRepository.findByUserId(userId).orElse(null);
+        var ledgers = walletLedgerRepository.findTop50ByUserIdOrderByIdDesc(userId);
+        var incomeAmount = ledgers.stream()
+                .filter(ledger -> ledger.getDirection() == WalletLedgerDirection.IN || ledger.getDirection() == WalletLedgerDirection.UNFREEZE)
+                .map(WalletLedger::getAmount)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        var outcomeAmount = ledgers.stream()
+                .filter(ledger -> ledger.getDirection() == WalletLedgerDirection.OUT || ledger.getDirection() == WalletLedgerDirection.FREEZE)
+                .map(WalletLedger::getAmount)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        return new MemberOpsDetailResponse(
+                toMemberOpsMember(user, wallet),
+                incomeAmount,
+                outcomeAmount,
+                ledgers.stream().map(this::toMemberOpsLedger).toList(),
+                loginLogRepository.findTop20ByUserIdOrderByIdDesc(userId).stream().map(LoginLogResponse::from).toList(),
+                userRepository.findByParentIdOrderByIdDesc(userId).stream()
+                        .map(child -> new MemberOpsTeamMemberResponse(child.getId(), child.getAccount(), child.getVipLevel(), child.getStatus().name(), child.getCreatedAt()))
+                        .toList()
+        );
+    }
+
+    /**
      * 后台查询会员列表，并合并钱包余额，方便运营同时查看账号状态和资金状态。
      */
     @Transactional(readOnly = true)
@@ -182,6 +255,100 @@ public class MemberService {
     }
 
     /**
+     * 后台批量调整会员 VIP 等级。该操作不走购买扣款链路，只用于运营人工修正等级口径。
+     */
+    @Transactional
+    public BatchUpdateMemberVipResponse batchUpdateVip(BatchUpdateMemberVipRequest request) {
+        var targetLevel = request.targetVipLevel();
+        if (targetLevel == null || targetLevel < 0) {
+            throw new BusinessException("VIP_LEVEL_INVALID", "目标 VIP 等级无效");
+        }
+        if (vipLevelRepository.findByLevelNo(targetLevel).isEmpty()) {
+            throw new BusinessException("VIP_LEVEL_NOT_FOUND", "目标 VIP 等级不存在");
+        }
+
+        var userIds = normalizeIds(request.userIds());
+        var accountInputs = normalizeAccounts(request.accounts());
+        if (userIds.isEmpty() && accountInputs.isEmpty()) {
+            throw new BusinessException("MEMBER_BATCH_TARGET_EMPTY", "请选择会员或输入会员账号");
+        }
+
+        var usersById = userIds.isEmpty()
+                ? Collections.<Long, User>emptyMap()
+                : userRepository.findAllById(userIds).stream().collect(Collectors.toMap(User::getId, Function.identity()));
+        var usersByAccount = accountInputs.stream()
+                .map(account -> userRepository.findByAccount(account).orElse(null))
+                .filter(user -> user != null)
+                .collect(Collectors.toMap(User::getAccount, Function.identity(), (left, right) -> left));
+        var missingAccounts = accountInputs.stream()
+                .filter(account -> !usersByAccount.containsKey(account))
+                .toList();
+
+        var targetUsers = java.util.stream.Stream.concat(usersById.values().stream(), usersByAccount.values().stream())
+                .collect(Collectors.toMap(User::getId, Function.identity(), (left, right) -> left))
+                .values()
+                .stream()
+                .toList();
+        if (targetUsers.isEmpty()) {
+            throw new BusinessException("MEMBER_BATCH_TARGET_NOT_FOUND", "没有匹配到可调整的会员");
+        }
+
+        var updatedUsers = targetUsers.stream()
+                .map(user -> {
+                    var locked = userRepository.findLockedById(user.getId())
+                            .orElseThrow(() -> new BusinessException("USER_NOT_FOUND", "用户不存在"));
+                    locked.setVipLevel(targetLevel);
+                    return userRepository.save(locked);
+                })
+                .toList();
+        var walletsByUserId = walletsByUserId(updatedUsers.stream().map(User::getId).toList());
+        var responses = updatedUsers.stream()
+                .map(user -> AdminMemberResponse.from(user, walletsByUserId.get(user.getId())))
+                .toList();
+        return new BatchUpdateMemberVipResponse(targetLevel, responses.size(), responses, missingAccounts);
+    }
+
+    /**
+     * 将会员、钱包和最近登录信息合并为会员运营列表项。
+     */
+    private MemberOpsMemberResponse toMemberOpsMember(User user, UserWallet wallet) {
+        var latestLogin = loginLogRepository.findTop1ByUserIdOrderByIdDesc(user.getId()).stream().findFirst().orElse(null);
+        return new MemberOpsMemberResponse(
+                user.getId(),
+                user.getAccount(),
+                user.getVipLevel(),
+                user.getStatus().name(),
+                user.getKycStatus().name(),
+                user.getInviteCode(),
+                user.getParentId(),
+                userRepository.countByParentId(user.getId()),
+                wallet == null ? BigDecimal.ZERO : wallet.getAvailableBalance(),
+                wallet == null ? BigDecimal.ZERO : wallet.getFrozenBalance(),
+                latestLogin == null ? null : latestLogin.getCreatedAt(),
+                latestLogin == null ? null : latestLogin.getIpAddress(),
+                user.getCreatedAt(),
+                user.getUpdatedAt()
+        );
+    }
+
+    /**
+     * 将钱包账变转换为会员运营只读展示项。
+     */
+    private MemberOpsLedgerResponse toMemberOpsLedger(WalletLedger ledger) {
+        return new MemberOpsLedgerResponse(
+                ledger.getId(),
+                ledger.getUserId(),
+                ledger.getBizType(),
+                ledger.getBizNo(),
+                ledger.getDirection(),
+                ledger.getAmount(),
+                ledger.getBalanceAfter(),
+                ledger.getRemark(),
+                ledger.getCreatedAt()
+        );
+    }
+
+    /**
      * 按用户 ID 聚合钱包数据，会员列表缺失钱包时按零余额展示并保留用户记录。
      */
     private java.util.Map<Long, UserWallet> walletsByUserId(List<Long> userIds) {
@@ -201,6 +368,33 @@ public class MemberService {
         }
         return userRepository.findAllById(userIds).stream()
                 .collect(Collectors.toMap(User::getId, Function.identity()));
+    }
+
+    /**
+     * 去重并清理用户 ID，批量调整时保留运营输入顺序对应的唯一用户集合。
+     */
+    private List<Long> normalizeIds(List<Long> ids) {
+        if (ids == null || ids.isEmpty()) {
+            return List.of();
+        }
+        return ids.stream()
+                .filter(id -> id != null && id > 0)
+                .distinct()
+                .toList();
+    }
+
+    /**
+     * 去重并清理会员账号，空行会被忽略，未命中的账号会在响应中返回给后台复核。
+     */
+    private List<String> normalizeAccounts(List<String> accounts) {
+        if (accounts == null || accounts.isEmpty()) {
+            return List.of();
+        }
+        return accounts.stream()
+                .filter(account -> account != null && !account.isBlank())
+                .map(String::trim)
+                .distinct()
+                .toList();
     }
 
     /**

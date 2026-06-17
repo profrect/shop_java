@@ -242,6 +242,8 @@ export type ContentArticle = {
   createdAt: string
 }
 
+export type SystemPlayMode = 'VIP_TASK' | 'INVESTMENT_PROJECT'
+
 export type SiteConfig = {
   siteName: string
   siteLogoUrl?: string
@@ -254,6 +256,37 @@ export type SiteConfig = {
   agreementArticleId?: number
   privacyArticleId?: number
   aboutArticleId?: number
+  systemPlayMode?: SystemPlayMode
+  currencyUnit?: string
+  currencySymbol?: string
+  currencyDecimalPlaces?: number
+  homeLoginRequired?: boolean
+  homeProxyButtonEnabled?: boolean
+  homeInviteButtonEnabled?: boolean
+  homeForceNoticeEnabled?: boolean
+  homeVideoEnabled?: boolean
+  homeVideoUrl?: string
+  whitepaperUrl?: string
+  downloadPageEnabled?: boolean
+  announcementFrequency?: string
+  withdrawEnabled?: boolean
+  withdrawMinAmount?: string
+  withdrawMaxAmount?: string
+  withdrawFeePercent?: string
+  withdrawFeeFixed?: string
+  withdrawDailyCount?: number
+  autoWithdrawEnabled?: boolean
+  withdrawAccountType?: string
+  rechargeBonusEnabled?: boolean
+  firstRechargeBonusPercent?: string
+  againRechargeBonusPercent?: string
+  teamRechargeBonusPercent?: string
+  investmentYieldDisplayType?: string
+  investmentDividendDisplayType?: string
+  salesmartlySrcUrl?: string
+  floatingServiceIconUrl?: string
+  registerMessageEnabled?: boolean
+  domainComplaintGuideUrl?: string
 }
 
 export type RegulatoryAgency = {
@@ -318,6 +351,19 @@ export type TaskProductItem = {
   description?: string
   imageUrl?: string
   price: number
+  investmentDays: number
+  dailyYieldRate: number
+  yieldType: string
+  salesStatus: string
+  dividendType: string
+  dividendTime?: string
+  immediateDividend: boolean
+  bonusAmount: number
+  maxInvestAmount: number
+  purchasedProgress: number
+  originalPrice: number
+  productType: string
+  investmentNote?: string
   sortOrder: number
   enabled: boolean
   createdAt: string

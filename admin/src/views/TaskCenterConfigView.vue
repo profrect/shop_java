@@ -246,7 +246,29 @@ const editingProduct = ref<TaskProductItem | null>(null)
 const editingItem = ref<TaskCenterItem | null>(null)
 const editingPlan = ref<TaskPlanItem | null>(null)
 
-const productForm = reactive<SaveTaskProductPayload>({ name: '', description: '', imageUrl: '', price: 0, sortOrder: 0, enabled: true })
+const defaultProductPayload = (): SaveTaskProductPayload => ({
+  name: '',
+  description: '',
+  imageUrl: '',
+  price: 0,
+  investmentDays: 1,
+  dailyYieldRate: 0,
+  yieldType: 'FIXED',
+  salesStatus: 'ON_SALE',
+  dividendType: 'AFTER_REVIEW',
+  dividendTime: '',
+  immediateDividend: false,
+  bonusAmount: 0,
+  maxInvestAmount: 0,
+  purchasedProgress: 0,
+  originalPrice: 0,
+  productType: 'INVESTMENT',
+  investmentNote: '',
+  sortOrder: 0,
+  enabled: true,
+})
+
+const productForm = reactive<SaveTaskProductPayload>(defaultProductPayload())
 const itemForm = reactive<SaveTaskCenterItemPayload>({ productId: undefined, title: '', description: '', taskType: 'PRODUCT', reward: 1, rewardMode: 'FIXED', requiredVipLevel: 0, dailyClaimLimit: 0, minAvailableBalance: 0, proofRequired: true, proofRequirement: '', status: 'ENABLED', sortOrder: 0 })
 const planForm = reactive<SaveTaskPlanPayload>({ name: '', description: '', requiredVipLevel: 0, maxMembers: 0, autoAssignEnabled: false, status: 'ENABLED', sortOrder: 0, taskItemIds: [] })
 
@@ -295,14 +317,36 @@ const reload = async () => {
 // 打开新增商品弹窗时重置表单，避免复用上次编辑残留。
 const openCreateProduct = () => {
   editingProduct.value = null
-  Object.assign(productForm, { name: '', description: '', imageUrl: '', price: 0, sortOrder: 0, enabled: true })
+  Object.assign(productForm, defaultProductPayload())
   productDialogVisible.value = true
 }
+
+const productToPayload = (product: TaskProductItem): SaveTaskProductPayload => ({
+  name: product.name,
+  description: product.description ?? '',
+  imageUrl: product.imageUrl ?? '',
+  price: Number(product.price),
+  investmentDays: product.investmentDays,
+  dailyYieldRate: Number(product.dailyYieldRate),
+  yieldType: product.yieldType,
+  salesStatus: product.salesStatus,
+  dividendType: product.dividendType,
+  dividendTime: product.dividendTime ?? '',
+  immediateDividend: product.immediateDividend,
+  bonusAmount: Number(product.bonusAmount),
+  maxInvestAmount: Number(product.maxInvestAmount),
+  purchasedProgress: product.purchasedProgress,
+  originalPrice: Number(product.originalPrice),
+  productType: product.productType,
+  investmentNote: product.investmentNote ?? '',
+  sortOrder: product.sortOrder,
+  enabled: product.enabled,
+})
 
 // 打开编辑商品弹窗时复制行数据，避免输入过程污染表格行。
 const openEditProduct = (product: TaskProductItem) => {
   editingProduct.value = product
-  Object.assign(productForm, { name: product.name, description: product.description ?? '', imageUrl: product.imageUrl ?? '', price: Number(product.price), sortOrder: product.sortOrder, enabled: product.enabled })
+  Object.assign(productForm, productToPayload(product))
   productDialogVisible.value = true
 }
 
@@ -312,7 +356,22 @@ const saveProduct = async () => {
     ElMessage.warning('请输入商品名称')
     return
   }
-  const payload: SaveTaskProductPayload = { name: productForm.name.trim(), description: productForm.description?.trim() || undefined, imageUrl: productForm.imageUrl?.trim() || undefined, price: Number(productForm.price), sortOrder: Number(productForm.sortOrder), enabled: productForm.enabled }
+  const payload: SaveTaskProductPayload = {
+    ...productForm,
+    name: productForm.name.trim(),
+    description: productForm.description?.trim() || undefined,
+    imageUrl: productForm.imageUrl?.trim() || undefined,
+    dividendTime: productForm.dividendTime?.trim() || undefined,
+    investmentNote: productForm.investmentNote?.trim() || undefined,
+    price: Number(productForm.price),
+    investmentDays: Number(productForm.investmentDays),
+    dailyYieldRate: Number(productForm.dailyYieldRate),
+    bonusAmount: Number(productForm.bonusAmount),
+    maxInvestAmount: Number(productForm.maxInvestAmount),
+    purchasedProgress: Number(productForm.purchasedProgress),
+    originalPrice: Number(productForm.originalPrice),
+    sortOrder: Number(productForm.sortOrder),
+  }
   try {
     saving.value = true
     if (editingProduct.value) {
@@ -331,7 +390,7 @@ const saveProduct = async () => {
 
 // 启停商品只影响前台展示和后续任务关联，不删除历史任务记录。
 const toggleProduct = async (product: TaskProductItem) => {
-  await api.updateTaskCenterProduct(product.id, { name: product.name, description: product.description || undefined, imageUrl: product.imageUrl || undefined, price: Number(product.price), sortOrder: product.sortOrder, enabled: !product.enabled })
+  await api.updateTaskCenterProduct(product.id, { ...productToPayload(product), enabled: !product.enabled })
   ElMessage.success(product.enabled ? '商品已停用' : '商品已启用')
   await reload()
 }

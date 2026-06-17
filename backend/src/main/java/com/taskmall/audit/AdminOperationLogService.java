@@ -80,6 +80,9 @@ public class AdminOperationLogService {
         if (path.contains("/content/admin")) {
             return method + "_CONTENT_CONFIG";
         }
+        if (path.contains("/bots/admin")) {
+            return method + "_BOT_CONFIG";
+        }
         if (path.contains("/reports/admin")) {
             return method + "_REPORT_VIEW";
         }

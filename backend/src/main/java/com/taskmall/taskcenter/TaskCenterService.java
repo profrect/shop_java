@@ -367,6 +367,19 @@ public class TaskCenterService {
         product.setDescription(cleanOptional(request.description()));
         product.setImageUrl(cleanOptional(request.imageUrl()));
         product.setPrice(normalizeNonNegativeAmount(request.price(), "INVALID_TASK_PRODUCT_PRICE", "商品价格不能小于 0"));
+        product.setInvestmentDays(request.investmentDays());
+        product.setDailyYieldRate(normalizeNonNegativeAmount(request.dailyYieldRate(), "INVALID_INVESTMENT_RATE", "投资收益率不能小于 0"));
+        product.setYieldType(normalizeChoice(request.yieldType(), List.of("FIXED", "DAILY_RATE", "TOTAL_RATE"), "INVALID_YIELD_TYPE", "投资收益展示类型无效"));
+        product.setSalesStatus(normalizeChoice(request.salesStatus(), List.of("ON_SALE", "SOLD_OUT", "COMING_SOON"), "INVALID_SALES_STATUS", "销售状态无效"));
+        product.setDividendType(normalizeChoice(request.dividendType(), List.of("AFTER_REVIEW", "DAILY", "MATURITY"), "INVALID_DIVIDEND_TYPE", "派息展示类型无效"));
+        product.setDividendTime(cleanOptional(request.dividendTime()));
+        product.setImmediateDividend(request.immediateDividend());
+        product.setBonusAmount(normalizeNonNegativeAmount(request.bonusAmount(), "INVALID_BONUS_AMOUNT", "赠送金额不能小于 0"));
+        product.setMaxInvestAmount(normalizeNonNegativeAmount(request.maxInvestAmount(), "INVALID_MAX_INVEST_AMOUNT", "最大投资金额不能小于 0"));
+        product.setPurchasedProgress(Math.min(100, request.purchasedProgress()));
+        product.setOriginalPrice(normalizeNonNegativeAmount(request.originalPrice(), "INVALID_ORIGINAL_PRICE", "原价不能小于 0"));
+        product.setProductType(normalizeChoice(request.productType(), List.of("INVESTMENT", "TASK", "PROMOTION"), "INVALID_PRODUCT_TYPE", "产品类型无效"));
+        product.setInvestmentNote(cleanOptional(request.investmentNote()));
         product.setSortOrder(request.sortOrder());
         product.setEnabled(request.enabled());
     }
@@ -630,7 +643,20 @@ public class TaskCenterService {
                 product.getName(),
                 product.getDescription(),
                 product.getImageUrl(),
-                product.getPrice(),
+                product.getPrice() == null ? BigDecimal.ZERO : product.getPrice(),
+                product.getInvestmentDays() == null ? 1 : product.getInvestmentDays(),
+                product.getDailyYieldRate() == null ? BigDecimal.ZERO : product.getDailyYieldRate(),
+                product.getYieldType() == null ? "FIXED" : product.getYieldType(),
+                product.getSalesStatus() == null ? "ON_SALE" : product.getSalesStatus(),
+                product.getDividendType() == null ? "AFTER_REVIEW" : product.getDividendType(),
+                product.getDividendTime(),
+                Boolean.TRUE.equals(product.getImmediateDividend()),
+                product.getBonusAmount() == null ? BigDecimal.ZERO : product.getBonusAmount(),
+                product.getMaxInvestAmount() == null ? BigDecimal.ZERO : product.getMaxInvestAmount(),
+                product.getPurchasedProgress() == null ? 0 : Math.min(100, Math.max(0, product.getPurchasedProgress())),
+                product.getOriginalPrice() == null ? BigDecimal.ZERO : product.getOriginalPrice(),
+                product.getProductType() == null ? "INVESTMENT" : product.getProductType(),
+                product.getInvestmentNote(),
                 product.getSortOrder(),
                 product.getEnabled(),
                 product.getCreatedAt(),
@@ -932,6 +958,17 @@ public class TaskCenterService {
             return null;
         }
         return value.trim();
+    }
+
+    private String normalizeChoice(String value, List<String> allowedValues, String code, String message) {
+        if (value == null || value.isBlank()) {
+            throw new BusinessException(code, message);
+        }
+        var normalized = value.trim().toUpperCase();
+        if (!allowedValues.contains(normalized)) {
+            throw new BusinessException(code, message);
+        }
+        return normalized;
     }
 
     /**

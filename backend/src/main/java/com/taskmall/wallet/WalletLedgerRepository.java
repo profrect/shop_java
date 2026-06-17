@@ -17,6 +17,11 @@ public interface WalletLedgerRepository extends JpaRepository<WalletLedger, Long
     List<WalletLedger> findByUserIdOrderByIdDesc(Long userId);
 
     /**
+     * 查询用户最近账变流水，会员运营详情页只读展示近期资金证据。
+     */
+    List<WalletLedger> findTop50ByUserIdOrderByIdDesc(Long userId);
+
+    /**
      * 判断业务流水是否已存在，防止任务收益或 VIP 扣款重复入账。
      */
     boolean existsByBizTypeAndBizNo(String bizType, String bizNo);

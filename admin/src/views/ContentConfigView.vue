@@ -124,7 +124,35 @@
           <el-table-column prop="configKey" label="配置键" min-width="180" />
           <el-table-column label="配置值" min-width="360">
             <template #default="{ row }">
+              <el-radio-group v-if="systemPlayModeConfig(row.configKey)" v-model="row.configValue">
+                <el-radio-button label="VIP_TASK">升级 VIP 做任务</el-radio-button>
+                <el-radio-button label="INVESTMENT_PROJECT">投资项目</el-radio-button>
+              </el-radio-group>
+              <el-switch
+                v-else-if="booleanConfig(row.configKey)"
+                v-model="row.configValue"
+                active-value="true"
+                inactive-value="false"
+                active-text="开启"
+                inactive-text="关闭"
+              />
+              <el-select v-else-if="row.configKey === 'investment_yield_display_type'" v-model="row.configValue">
+                <el-option label="每日收益率" value="DAILY_RATE" />
+                <el-option label="总收益率" value="TOTAL_RATE" />
+                <el-option label="固定收益" value="FIXED" />
+              </el-select>
+              <el-select v-else-if="row.configKey === 'investment_dividend_display_type'" v-model="row.configValue">
+                <el-option label="审核后展示" value="AFTER_REVIEW" />
+                <el-option label="每日派息" value="DAILY" />
+                <el-option label="到期派息" value="MATURITY" />
+              </el-select>
+              <el-select v-else-if="row.configKey === 'announcement_frequency'" v-model="row.configValue">
+                <el-option label="每天一次" value="once_per_day" />
+                <el-option label="每次访问" value="every_visit" />
+                <el-option label="只弹一次" value="once" />
+              </el-select>
               <el-input
+                v-else
                 v-model="row.configValue"
                 :type="longTextConfig(row.configKey) ? 'textarea' : 'text'"
                 :rows="longTextConfig(row.configKey) ? 3 : undefined"
@@ -420,7 +448,32 @@ const loadAll = async () => {
 const optionalText = (value?: string) => value?.trim() || undefined
 
 // 长文本配置用多行输入，避免公司简介等内容在单行中难以维护。
-const longTextConfig = (key: string) => ['company_intro'].includes(key)
+const longTextConfig = (key: string) => ['company_intro', 'withdraw_account_address'].includes(key)
+
+// 布尔开关配置用开关控件维护，避免运营手输 true/false 出错。
+const booleanConfig = (key: string) => [
+  'home_login_required',
+  'home_proxy_button_enabled',
+  'home_invite_button_enabled',
+  'home_force_notice_enabled',
+  'home_video_enabled',
+  'download_page_enabled',
+  'withdraw_enabled',
+  'auto_withdraw_enabled',
+  'recharge_bonus_enabled',
+  'register_message_enabled',
+].includes(key)
+
+// 系统玩法配置只能在固定模式中选择，避免手输值导致前台展示口径分裂。
+const systemPlayModeConfig = (key: string) => key === 'system_play_mode'
+
+// 保存系统玩法时提供默认值，保证旧配置为空时也会回到 VIP 任务模式。
+const systemConfigValue = (config: SystemConfig) => {
+  if (systemPlayModeConfig(config.configKey)) {
+    return config.configValue || 'VIP_TASK'
+  }
+  return optionalText(config.configValue)
+}
 
 // 保存单个系统配置。配置键由后端白名单校验，前端只负责提交当前行值。
 const saveSystemConfig = async (config: SystemConfig) => {
@@ -428,7 +481,7 @@ const saveSystemConfig = async (config: SystemConfig) => {
     saving.value = true
     await api.saveSystemConfig({
       configKey: config.configKey,
-      configValue: optionalText(config.configValue),
+      configValue: systemConfigValue(config),
     })
     ElMessage.success('配置已保存')
     await loadAll()
@@ -443,7 +496,7 @@ const saveAllSystemConfigs = async () => {
     saving.value = true
     await Promise.all(systemConfigs.value.map((config) => api.saveSystemConfig({
       configKey: config.configKey,
-      configValue: optionalText(config.configValue),
+      configValue: systemConfigValue(config),
     })))
     ElMessage.success('系统配置已保存')
     await loadAll()

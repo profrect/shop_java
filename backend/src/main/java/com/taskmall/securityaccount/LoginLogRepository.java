@@ -15,6 +15,11 @@ public interface LoginLogRepository extends JpaRepository<LoginLog, Long> {
     List<LoginLog> findTop20ByUserIdOrderByIdDesc(Long userId);
 
     /**
+     * 查询用户最近一次登录日志，会员运营列表用于展示最近来源。
+     */
+    List<LoginLog> findTop1ByUserIdOrderByIdDesc(Long userId);
+
+    /**
      * 查询全站最近登录日志，后台用于排查异常登录和管理员登录行为。
      */
     List<LoginLog> findTop200ByOrderByIdDesc();

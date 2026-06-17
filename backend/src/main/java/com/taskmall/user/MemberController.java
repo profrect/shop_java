@@ -73,6 +73,33 @@ public class MemberController {
     }
 
     /**
+     * 后台查询会员运营概览，只读聚合会员规模、状态分布和钱包余额规模。
+     */
+    @GetMapping("/admin/ops/overview")
+    public ApiResponse<MemberOpsOverviewResponse> memberOpsOverview() {
+        SecurityContext.requireAdmin();
+        return ApiResponse.ok(memberService.memberOpsOverview());
+    }
+
+    /**
+     * 后台查询会员运营列表，合并会员、钱包、团队和最近登录状态。
+     */
+    @GetMapping("/admin/ops/members")
+    public ApiResponse<List<MemberOpsMemberResponse>> memberOpsMembers() {
+        SecurityContext.requireAdmin();
+        return ApiResponse.ok(memberService.memberOpsMembers());
+    }
+
+    /**
+     * 后台查询单会员运营详情，只读展示账变、登录记录和直属团队。
+     */
+    @GetMapping("/admin/ops/members/{userId}")
+    public ApiResponse<MemberOpsDetailResponse> memberOpsDetail(@PathVariable Long userId) {
+        SecurityContext.requireAdmin();
+        return ApiResponse.ok(memberService.memberOpsDetail(userId));
+    }
+
+    /**
      * 后台查询全部会员，合并会员状态、VIP、邀请关系和钱包余额。
      */
     @GetMapping("/admin/members")
@@ -103,6 +130,15 @@ public class MemberController {
     ) {
         SecurityContext.requireAdmin();
         return ApiResponse.ok(memberService.updateKycStatus(userId, request.status()));
+    }
+
+    /**
+     * 后台批量调整会员 VIP 等级，用于运营按截图批量操作入口修正会员等级。
+     */
+    @PostMapping("/admin/members/batch-vip")
+    public ApiResponse<BatchUpdateMemberVipResponse> batchUpdateVip(@Valid @RequestBody BatchUpdateMemberVipRequest request) {
+        SecurityContext.requireAdmin();
+        return ApiResponse.ok(memberService.batchUpdateVip(request));
     }
 
     /**

@@ -51,6 +51,11 @@ public interface UserRepository extends JpaRepository<User, Long> {
     long countByStatus(UserStatus status);
 
     /**
+     * 按实名状态统计会员数量，会员运营概览用它拆分实名进度。
+     */
+    long countByKycStatus(KycStatus kycStatus);
+
+    /**
      * 后台会员管理按最新注册用户倒序展示。
      */
     List<User> findAllByOrderByIdDesc();

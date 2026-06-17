@@ -527,6 +527,8 @@ export type ContentArticle = {
   createdAt: string
 }
 
+export type SystemPlayMode = 'VIP_TASK' | 'INVESTMENT_PROJECT'
+
 export type SiteConfig = {
   siteName: string
   siteLogoUrl?: string
@@ -539,6 +541,37 @@ export type SiteConfig = {
   agreementArticleId?: number
   privacyArticleId?: number
   aboutArticleId?: number
+  systemPlayMode?: SystemPlayMode
+  currencyUnit?: string
+  currencySymbol?: string
+  currencyDecimalPlaces?: number
+  homeLoginRequired?: boolean
+  homeProxyButtonEnabled?: boolean
+  homeInviteButtonEnabled?: boolean
+  homeForceNoticeEnabled?: boolean
+  homeVideoEnabled?: boolean
+  homeVideoUrl?: string
+  whitepaperUrl?: string
+  downloadPageEnabled?: boolean
+  announcementFrequency?: string
+  withdrawEnabled?: boolean
+  withdrawMinAmount?: string
+  withdrawMaxAmount?: string
+  withdrawFeePercent?: string
+  withdrawFeeFixed?: string
+  withdrawDailyCount?: number
+  autoWithdrawEnabled?: boolean
+  withdrawAccountType?: string
+  rechargeBonusEnabled?: boolean
+  firstRechargeBonusPercent?: string
+  againRechargeBonusPercent?: string
+  teamRechargeBonusPercent?: string
+  investmentYieldDisplayType?: string
+  investmentDividendDisplayType?: string
+  salesmartlySrcUrl?: string
+  floatingServiceIconUrl?: string
+  registerMessageEnabled?: boolean
+  domainComplaintGuideUrl?: string
 }
 
 export type SystemConfig = {
@@ -550,6 +583,52 @@ export type SystemConfig = {
 export type SaveSystemConfigPayload = {
   configKey: string
   configValue?: string
+}
+
+export type BotConfig = {
+  id: number
+  name: string
+  username?: string
+  tokenMasked?: string
+  tokenConfigured: boolean
+  webhookUrl?: string
+  description?: string
+  remark?: string
+  enabled: boolean
+  createdAt: string
+  updatedAt: string
+}
+
+export type SaveBotConfigPayload = {
+  name: string
+  username?: string
+  token?: string
+  webhookUrl?: string
+  description?: string
+  remark?: string
+  enabled: boolean
+}
+
+export type BotAutoReply = {
+  id: number
+  botId?: number
+  botName?: string
+  keyword: string
+  imageUrl?: string
+  replyContent?: string
+  sortOrder: number
+  enabled: boolean
+  createdAt: string
+  updatedAt: string
+}
+
+export type SaveBotAutoReplyPayload = {
+  botId?: number
+  keyword: string
+  imageUrl?: string
+  replyContent?: string
+  sortOrder: number
+  enabled: boolean
 }
 
 export type RegulatoryAgency = {
@@ -638,6 +717,19 @@ export type TaskProductItem = {
   description?: string
   imageUrl?: string
   price: number
+  investmentDays: number
+  dailyYieldRate: number
+  yieldType: string
+  salesStatus: string
+  dividendType: string
+  dividendTime?: string
+  immediateDividend: boolean
+  bonusAmount: number
+  maxInvestAmount: number
+  purchasedProgress: number
+  originalPrice: number
+  productType: string
+  investmentNote?: string
   sortOrder: number
   enabled: boolean
   createdAt: string
@@ -649,6 +741,19 @@ export type SaveTaskProductPayload = {
   description?: string
   imageUrl?: string
   price: number
+  investmentDays: number
+  dailyYieldRate: number
+  yieldType: string
+  salesStatus: string
+  dividendType: string
+  dividendTime?: string
+  immediateDividend: boolean
+  bonusAmount: number
+  maxInvestAmount: number
+  purchasedProgress: number
+  originalPrice: number
+  productType: string
+  investmentNote?: string
   sortOrder: number
   enabled: boolean
 }
@@ -817,6 +922,75 @@ export type AdminMember = {
   frozenBalance: number
   createdAt: string
   updatedAt: string
+}
+
+export type MemberOpsOverview = {
+  totalMembers: number
+  activeMembers: number
+  disabledMembers: number
+  kycVerifiedMembers: number
+  totalAvailableBalance: number
+  totalFrozenBalance: number
+}
+
+export type MemberOpsMember = {
+  id: number
+  account: string
+  vipLevel: number
+  status: UserStatus
+  kycStatus: KycStatus
+  inviteCode: string
+  parentId?: number
+  directCount: number
+  availableBalance: number
+  frozenBalance: number
+  lastLoginAt?: string
+  lastLoginIp?: string
+  createdAt: string
+  updatedAt: string
+}
+
+export type MemberOpsLedger = {
+  id: number
+  userId: number
+  bizType: string
+  bizNo: string
+  direction: 'IN' | 'OUT' | 'FREEZE' | 'UNFREEZE'
+  amount: number
+  balanceAfter: number
+  remark?: string
+  createdAt: string
+}
+
+export type MemberOpsTeamMember = {
+  id: number
+  account: string
+  vipLevel: number
+  status: UserStatus
+  createdAt: string
+}
+
+export type MemberOpsDetail = {
+  member: MemberOpsMember
+  ledgerIncomeAmount: number
+  ledgerOutcomeAmount: number
+  recentLedgers: MemberOpsLedger[]
+  recentLoginLogs: LoginLogItem[]
+  directMembers: MemberOpsTeamMember[]
+}
+
+export type BatchUpdateMemberVipPayload = {
+  userIds?: number[]
+  accounts?: string[]
+  targetVipLevel: number
+  remark?: string
+}
+
+export type BatchUpdateMemberVipResponse = {
+  targetVipLevel: number
+  updatedCount: number
+  updatedMembers: AdminMember[]
+  missingAccounts: string[]
 }
 
 export type VipLevel = {
@@ -1379,6 +1553,25 @@ export const api = {
   // 保存系统配置，后端会按配置键白名单校验，避免写入无效配置。
   saveSystemConfig: (payload: SaveSystemConfigPayload) =>
     unwrap<SystemConfig>(http.put('/content/admin/system-configs', payload)),
+  // 查询机器人配置，Token 只返回脱敏值。
+  adminBotConfigs: () => unwrap<BotConfig[]>(http.get('/bots/admin/configs')),
+  // 新增机器人配置，Token 必填但只由后端保存。
+  createBotConfig: (payload: SaveBotConfigPayload) => unwrap<BotConfig>(http.post('/bots/admin/configs', payload)),
+  // 更新机器人配置，Token 为空时保留旧 Token。
+  updateBotConfig: (botId: number, payload: SaveBotConfigPayload) =>
+    unwrap<BotConfig>(http.put(`/bots/admin/configs/${botId}`, payload)),
+  // 删除机器人配置，同时删除其自动回复规则。
+  deleteBotConfig: (botId: number) => unwrap<void>(http.delete(`/bots/admin/configs/${botId}`)),
+  // 查询自动回复规则，后台按排序值展示。
+  adminBotAutoReplies: () => unwrap<BotAutoReply[]>(http.get('/bots/admin/auto-replies')),
+  // 新增自动回复规则，回复内容和图片至少填写一项。
+  createBotAutoReply: (payload: SaveBotAutoReplyPayload) =>
+    unwrap<BotAutoReply>(http.post('/bots/admin/auto-replies', payload)),
+  // 更新自动回复规则，启停只影响后续自动回复匹配。
+  updateBotAutoReply: (replyId: number, payload: SaveBotAutoReplyPayload) =>
+    unwrap<BotAutoReply>(http.put(`/bots/admin/auto-replies/${replyId}`, payload)),
+  // 删除自动回复规则，不影响机器人配置。
+  deleteBotAutoReply: (replyId: number) => unwrap<void>(http.delete(`/bots/admin/auto-replies/${replyId}`)),
   // 查询后台监管机构配置，包含停用记录，便于运营恢复合规展示内容。
   adminRegulatoryAgencies: () => unwrap<RegulatoryAgency[]>(http.get('/content/admin/regulatory-agencies')),
   // 新增监管机构配置，是否前台展示由 enabled 字段控制。
@@ -1389,6 +1582,15 @@ export const api = {
     unwrap<RegulatoryAgency>(http.put(`/content/admin/regulatory-agencies/${agencyId}`, payload)),
   // 查询后台会员列表，包含账号状态、VIP、邀请关系和钱包余额。
   adminMembers: () => unwrap<AdminMember[]>(http.get('/member/admin/members')),
+  // 查询会员运营概览，只读汇总会员规模、状态和钱包余额。
+  memberOpsOverview: () => unwrap<MemberOpsOverview>(http.get('/member/admin/ops/overview')),
+  // 查询会员运营列表，合并团队、余额和最近登录状态。
+  memberOpsMembers: () => unwrap<MemberOpsMember[]>(http.get('/member/admin/ops/members')),
+  // 查询单会员运营详情，展示近期账变、登录轨迹和直属团队。
+  memberOpsDetail: (userId: number) => unwrap<MemberOpsDetail>(http.get(`/member/admin/ops/members/${userId}`)),
+  // 批量调整会员 VIP 等级，只改等级口径，不走购买扣款链路。
+  batchUpdateMemberVip: (payload: BatchUpdateMemberVipPayload) =>
+    unwrap<BatchUpdateMemberVipResponse>(http.post('/member/admin/members/batch-vip', payload)),
   // 更新会员状态，禁用后用户不能继续登录。
   updateMemberStatus: (userId: number, payload: { status: UserStatus }) =>
     unwrap<AdminMember>(http.put(`/member/admin/members/${userId}/status`, payload)),

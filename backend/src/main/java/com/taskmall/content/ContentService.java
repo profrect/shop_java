@@ -29,6 +29,40 @@ public class ContentService {
     private static final String AGREEMENT_ARTICLE_ID_KEY = "agreement_article_id";
     private static final String PRIVACY_ARTICLE_ID_KEY = "privacy_article_id";
     private static final String ABOUT_ARTICLE_ID_KEY = "about_article_id";
+    private static final String SYSTEM_PLAY_MODE_KEY = "system_play_mode";
+    private static final String CURRENCY_UNIT_KEY = "currency_unit";
+    private static final String CURRENCY_SYMBOL_KEY = "currency_symbol";
+    private static final String CURRENCY_DECIMAL_PLACES_KEY = "currency_decimal_places";
+    private static final String HOME_LOGIN_REQUIRED_KEY = "home_login_required";
+    private static final String HOME_PROXY_BUTTON_ENABLED_KEY = "home_proxy_button_enabled";
+    private static final String HOME_INVITE_BUTTON_ENABLED_KEY = "home_invite_button_enabled";
+    private static final String HOME_FORCE_NOTICE_ENABLED_KEY = "home_force_notice_enabled";
+    private static final String HOME_VIDEO_ENABLED_KEY = "home_video_enabled";
+    private static final String HOME_VIDEO_URL_KEY = "home_video_url";
+    private static final String WHITEPAPER_URL_KEY = "whitepaper_url";
+    private static final String DOWNLOAD_PAGE_ENABLED_KEY = "download_page_enabled";
+    private static final String ANNOUNCEMENT_FREQUENCY_KEY = "announcement_frequency";
+    private static final String WITHDRAW_ENABLED_KEY = "withdraw_enabled";
+    private static final String WITHDRAW_MIN_AMOUNT_KEY = "withdraw_min_amount";
+    private static final String WITHDRAW_MAX_AMOUNT_KEY = "withdraw_max_amount";
+    private static final String WITHDRAW_FEE_PERCENT_KEY = "withdraw_fee_percent";
+    private static final String WITHDRAW_FEE_FIXED_KEY = "withdraw_fee_fixed";
+    private static final String WITHDRAW_DAILY_COUNT_KEY = "withdraw_daily_count";
+    private static final String AUTO_WITHDRAW_ENABLED_KEY = "auto_withdraw_enabled";
+    private static final String WITHDRAW_ACCOUNT_TYPE_KEY = "withdraw_account_type";
+    private static final String WITHDRAW_ACCOUNT_ADDRESS_KEY = "withdraw_account_address";
+    private static final String RECHARGE_BONUS_ENABLED_KEY = "recharge_bonus_enabled";
+    private static final String FIRST_RECHARGE_BONUS_PERCENT_KEY = "first_recharge_bonus_percent";
+    private static final String AGAIN_RECHARGE_BONUS_PERCENT_KEY = "again_recharge_bonus_percent";
+    private static final String TEAM_RECHARGE_BONUS_PERCENT_KEY = "team_recharge_bonus_percent";
+    private static final String INVESTMENT_YIELD_DISPLAY_TYPE_KEY = "investment_yield_display_type";
+    private static final String INVESTMENT_DIVIDEND_DISPLAY_TYPE_KEY = "investment_dividend_display_type";
+    private static final String SALESMARTLY_SRC_URL_KEY = "salesmartly_src_url";
+    private static final String FLOATING_SERVICE_ICON_URL_KEY = "floating_service_icon_url";
+    private static final String REGISTER_MESSAGE_ENABLED_KEY = "register_message_enabled";
+    private static final String DOMAIN_COMPLAINT_GUIDE_URL_KEY = "domain_complaint_guide_url";
+    private static final String SYSTEM_PLAY_MODE_VIP_TASK = "VIP_TASK";
+    private static final String SYSTEM_PLAY_MODE_INVESTMENT_PROJECT = "INVESTMENT_PROJECT";
     private static final Map<String, String> CONFIG_DESCRIPTIONS = orderedMap(
             SITE_NAME_KEY, "前台站点名称",
             SITE_LOGO_URL_KEY, "前台站点 Logo 地址",
@@ -40,20 +74,84 @@ public class ContentService {
             COPYRIGHT_TEXT_KEY, "页脚版权信息",
             AGREEMENT_ARTICLE_ID_KEY, "用户协议文章 ID",
             PRIVACY_ARTICLE_ID_KEY, "隐私协议文章 ID",
-            ABOUT_ARTICLE_ID_KEY, "公司简介文章 ID"
+            ABOUT_ARTICLE_ID_KEY, "公司简介文章 ID",
+            SYSTEM_PLAY_MODE_KEY, "系统玩法",
+            CURRENCY_UNIT_KEY, "系统货币单位",
+            CURRENCY_SYMBOL_KEY, "系统货币符号",
+            CURRENCY_DECIMAL_PLACES_KEY, "货币小数显示位数",
+            HOME_LOGIN_REQUIRED_KEY, "首页是否需要登录",
+            HOME_PROXY_BUTTON_ENABLED_KEY, "首页代理合作按钮",
+            HOME_INVITE_BUTTON_ENABLED_KEY, "首页邀请朋友按钮",
+            HOME_FORCE_NOTICE_ENABLED_KEY, "首页强制弹窗公告",
+            HOME_VIDEO_ENABLED_KEY, "首页是否展示视频",
+            HOME_VIDEO_URL_KEY, "首页视频地址",
+            WHITEPAPER_URL_KEY, "白皮书地址",
+            DOWNLOAD_PAGE_ENABLED_KEY, "是否显示下载页",
+            ANNOUNCEMENT_FREQUENCY_KEY, "系统公告频率",
+            WITHDRAW_ENABLED_KEY, "提现开关",
+            WITHDRAW_MIN_AMOUNT_KEY, "最小提现金额",
+            WITHDRAW_MAX_AMOUNT_KEY, "最大提现金额，0 表示不限",
+            WITHDRAW_FEE_PERCENT_KEY, "提现手续费百分比",
+            WITHDRAW_FEE_FIXED_KEY, "提现固定手续费",
+            WITHDRAW_DAILY_COUNT_KEY, "每日提现次数限制，0 表示不限",
+            AUTO_WITHDRAW_ENABLED_KEY, "自动出款开关",
+            WITHDRAW_ACCOUNT_TYPE_KEY, "出款账户类型",
+            WITHDRAW_ACCOUNT_ADDRESS_KEY, "出款账户地址",
+            RECHARGE_BONUS_ENABLED_KEY, "充值赠送开关",
+            FIRST_RECHARGE_BONUS_PERCENT_KEY, "首充赠送百分比",
+            AGAIN_RECHARGE_BONUS_PERCENT_KEY, "复充赠送百分比",
+            TEAM_RECHARGE_BONUS_PERCENT_KEY, "团队充值奖励百分比",
+            INVESTMENT_YIELD_DISPLAY_TYPE_KEY, "投资收益率显示类型",
+            INVESTMENT_DIVIDEND_DISPLAY_TYPE_KEY, "投资派息显示类型",
+            SALESMARTLY_SRC_URL_KEY, "Salesmartly 聊天插件地址",
+            FLOATING_SERVICE_ICON_URL_KEY, "悬浮客服图标地址",
+            REGISTER_MESSAGE_ENABLED_KEY, "注册站内信开关",
+            DOMAIN_COMPLAINT_GUIDE_URL_KEY, "域名申诉教程地址"
     );
     private static final Map<String, String> CONFIG_DEFAULTS = orderedMap(
             SITE_NAME_KEY, "任务商城",
-            SITE_LOGO_URL_KEY, null,
-            CUSTOMER_SERVICE_URL_KEY, null,
+            SITE_LOGO_URL_KEY, "",
+            CUSTOMER_SERVICE_URL_KEY, "",
             COMPANY_NAME_KEY, "Task Mall",
-            COMPANY_ADDRESS_KEY, null,
-            COMPANY_EMAIL_KEY, null,
+            COMPANY_ADDRESS_KEY, "",
+            COMPANY_EMAIL_KEY, "",
             COMPANY_INTRO_KEY, "平台围绕任务、会员、钱包和团队返佣构建完整运营闭环。",
             COPYRIGHT_TEXT_KEY, "© Task Mall",
-            AGREEMENT_ARTICLE_ID_KEY, null,
-            PRIVACY_ARTICLE_ID_KEY, null,
-            ABOUT_ARTICLE_ID_KEY, null
+            AGREEMENT_ARTICLE_ID_KEY, "",
+            PRIVACY_ARTICLE_ID_KEY, "",
+            ABOUT_ARTICLE_ID_KEY, "",
+            SYSTEM_PLAY_MODE_KEY, SYSTEM_PLAY_MODE_VIP_TASK,
+            CURRENCY_UNIT_KEY, "USDT",
+            CURRENCY_SYMBOL_KEY, "$",
+            CURRENCY_DECIMAL_PLACES_KEY, "8",
+            HOME_LOGIN_REQUIRED_KEY, "false",
+            HOME_PROXY_BUTTON_ENABLED_KEY, "true",
+            HOME_INVITE_BUTTON_ENABLED_KEY, "true",
+            HOME_FORCE_NOTICE_ENABLED_KEY, "false",
+            HOME_VIDEO_ENABLED_KEY, "false",
+            HOME_VIDEO_URL_KEY, "",
+            WHITEPAPER_URL_KEY, "",
+            DOWNLOAD_PAGE_ENABLED_KEY, "false",
+            ANNOUNCEMENT_FREQUENCY_KEY, "once_per_day",
+            WITHDRAW_ENABLED_KEY, "true",
+            WITHDRAW_MIN_AMOUNT_KEY, "0",
+            WITHDRAW_MAX_AMOUNT_KEY, "0",
+            WITHDRAW_FEE_PERCENT_KEY, "0",
+            WITHDRAW_FEE_FIXED_KEY, "0",
+            WITHDRAW_DAILY_COUNT_KEY, "0",
+            AUTO_WITHDRAW_ENABLED_KEY, "false",
+            WITHDRAW_ACCOUNT_TYPE_KEY, "USDT",
+            WITHDRAW_ACCOUNT_ADDRESS_KEY, "",
+            RECHARGE_BONUS_ENABLED_KEY, "false",
+            FIRST_RECHARGE_BONUS_PERCENT_KEY, "0",
+            AGAIN_RECHARGE_BONUS_PERCENT_KEY, "0",
+            TEAM_RECHARGE_BONUS_PERCENT_KEY, "0",
+            INVESTMENT_YIELD_DISPLAY_TYPE_KEY, "DAILY_RATE",
+            INVESTMENT_DIVIDEND_DISPLAY_TYPE_KEY, "AFTER_REVIEW",
+            SALESMARTLY_SRC_URL_KEY, "",
+            FLOATING_SERVICE_ICON_URL_KEY, "",
+            REGISTER_MESSAGE_ENABLED_KEY, "false",
+            DOMAIN_COMPLAINT_GUIDE_URL_KEY, ""
     );
 
     private final ContentBannerRepository bannerRepository;
@@ -122,7 +220,38 @@ public class ContentService {
                 configs.get(COPYRIGHT_TEXT_KEY),
                 parseLongConfig(configs.get(AGREEMENT_ARTICLE_ID_KEY)),
                 parseLongConfig(configs.get(PRIVACY_ARTICLE_ID_KEY)),
-                parseLongConfig(configs.get(ABOUT_ARTICLE_ID_KEY))
+                parseLongConfig(configs.get(ABOUT_ARTICLE_ID_KEY)),
+                normalizeSystemPlayMode(configs.get(SYSTEM_PLAY_MODE_KEY)),
+                configs.get(CURRENCY_UNIT_KEY),
+                configs.get(CURRENCY_SYMBOL_KEY),
+                parseIntegerConfig(configs.get(CURRENCY_DECIMAL_PLACES_KEY), 8),
+                parseBooleanConfig(configs.get(HOME_LOGIN_REQUIRED_KEY)),
+                parseBooleanConfig(configs.get(HOME_PROXY_BUTTON_ENABLED_KEY)),
+                parseBooleanConfig(configs.get(HOME_INVITE_BUTTON_ENABLED_KEY)),
+                parseBooleanConfig(configs.get(HOME_FORCE_NOTICE_ENABLED_KEY)),
+                parseBooleanConfig(configs.get(HOME_VIDEO_ENABLED_KEY)),
+                configs.get(HOME_VIDEO_URL_KEY),
+                configs.get(WHITEPAPER_URL_KEY),
+                parseBooleanConfig(configs.get(DOWNLOAD_PAGE_ENABLED_KEY)),
+                configs.get(ANNOUNCEMENT_FREQUENCY_KEY),
+                parseBooleanConfig(configs.get(WITHDRAW_ENABLED_KEY)),
+                configs.get(WITHDRAW_MIN_AMOUNT_KEY),
+                configs.get(WITHDRAW_MAX_AMOUNT_KEY),
+                configs.get(WITHDRAW_FEE_PERCENT_KEY),
+                configs.get(WITHDRAW_FEE_FIXED_KEY),
+                parseIntegerConfig(configs.get(WITHDRAW_DAILY_COUNT_KEY), 0),
+                parseBooleanConfig(configs.get(AUTO_WITHDRAW_ENABLED_KEY)),
+                configs.get(WITHDRAW_ACCOUNT_TYPE_KEY),
+                parseBooleanConfig(configs.get(RECHARGE_BONUS_ENABLED_KEY)),
+                configs.get(FIRST_RECHARGE_BONUS_PERCENT_KEY),
+                configs.get(AGAIN_RECHARGE_BONUS_PERCENT_KEY),
+                configs.get(TEAM_RECHARGE_BONUS_PERCENT_KEY),
+                configs.get(INVESTMENT_YIELD_DISPLAY_TYPE_KEY),
+                configs.get(INVESTMENT_DIVIDEND_DISPLAY_TYPE_KEY),
+                configs.get(SALESMARTLY_SRC_URL_KEY),
+                configs.get(FLOATING_SERVICE_ICON_URL_KEY),
+                parseBooleanConfig(configs.get(REGISTER_MESSAGE_ENABLED_KEY)),
+                configs.get(DOMAIN_COMPLAINT_GUIDE_URL_KEY)
         );
     }
 
@@ -320,7 +449,7 @@ public class ContentService {
         }
         validateConfigValue(key, request.configValue());
         var config = systemConfigRepository.findByConfigKey(key).orElseGet(() -> createDefaultConfig(key));
-        config.setConfigValue(cleanOptional(request.configValue()));
+        config.setConfigValue(normalizeConfigValue(request.configValue()));
         config.setDescription(CONFIG_DESCRIPTIONS.get(key));
         return toSystemConfigResponse(systemConfigRepository.save(config));
     }
@@ -465,13 +594,116 @@ public class ContentService {
     }
 
     /**
-     * 校验系统配置值。文章入口配置必须是数字 ID，避免前台根据错误入口打开无效内容。
+     * 校验系统配置值。文章入口配置必须是数字 ID，开关和金额类配置必须保持可解析。
      */
     private void validateConfigValue(String key, String value) {
         if (Set.of(AGREEMENT_ARTICLE_ID_KEY, PRIVACY_ARTICLE_ID_KEY, ABOUT_ARTICLE_ID_KEY).contains(key)
                 && value != null && !value.isBlank()) {
             parseLongConfig(value);
         }
+        if (SYSTEM_PLAY_MODE_KEY.equals(key)) {
+            normalizeSystemPlayMode(value);
+        }
+        if (booleanConfigKeys().contains(key)) {
+            parseBooleanConfig(value);
+        }
+        if (Set.of(CURRENCY_DECIMAL_PLACES_KEY, WITHDRAW_DAILY_COUNT_KEY).contains(key)) {
+            parseIntegerConfig(value, 0);
+        }
+        if (Set.of(WITHDRAW_MIN_AMOUNT_KEY, WITHDRAW_MAX_AMOUNT_KEY, WITHDRAW_FEE_PERCENT_KEY, WITHDRAW_FEE_FIXED_KEY,
+                FIRST_RECHARGE_BONUS_PERCENT_KEY, AGAIN_RECHARGE_BONUS_PERCENT_KEY, TEAM_RECHARGE_BONUS_PERCENT_KEY).contains(key)) {
+            parseDecimalConfig(value);
+        }
+        if (INVESTMENT_YIELD_DISPLAY_TYPE_KEY.equals(key)) {
+            normalizeChoice(value, Set.of("DAILY_RATE", "TOTAL_RATE", "FIXED"), "投资收益率显示类型无效");
+        }
+        if (INVESTMENT_DIVIDEND_DISPLAY_TYPE_KEY.equals(key)) {
+            normalizeChoice(value, Set.of("AFTER_REVIEW", "DAILY", "MATURITY"), "投资派息显示类型无效");
+        }
+    }
+
+    /**
+     * 规范化系统玩法配置，避免后台写入未知模式导致前台展示口径分裂。
+     */
+    private String normalizeSystemPlayMode(String value) {
+        var mode = value == null || value.isBlank() ? SYSTEM_PLAY_MODE_VIP_TASK : value.trim();
+        if (!Set.of(SYSTEM_PLAY_MODE_VIP_TASK, SYSTEM_PLAY_MODE_INVESTMENT_PROJECT).contains(mode)) {
+            throw new BusinessException("SYSTEM_PLAY_MODE_INVALID", "系统玩法只能选择升级 VIP 做任务或投资项目");
+        }
+        return mode;
+    }
+
+    /**
+     * 将配置值按布尔开关解析，后台只能保存 true 或 false，避免前台出现模糊状态。
+     */
+    private Boolean parseBooleanConfig(String value) {
+        var normalized = value == null || value.isBlank() ? "false" : value.trim().toLowerCase(java.util.Locale.ROOT);
+        if (!Set.of("true", "false").contains(normalized)) {
+            throw new BusinessException("SYSTEM_CONFIG_BOOLEAN_INVALID", "开关配置只能填写 true 或 false");
+        }
+        return Boolean.parseBoolean(normalized);
+    }
+
+    /**
+     * 将配置值按整数解析，空值回落默认值，避免前台展示空数字。
+     */
+    private Integer parseIntegerConfig(String value, int fallback) {
+        if (value == null || value.isBlank()) {
+            return fallback;
+        }
+        try {
+            return Integer.parseInt(value.trim());
+        } catch (NumberFormatException exception) {
+            throw new BusinessException("SYSTEM_CONFIG_INTEGER_INVALID", "数字配置必须是整数");
+        }
+    }
+
+    /**
+     * 校验金额和比例类配置能被解析为非负数。
+     */
+    private void parseDecimalConfig(String value) {
+        if (value == null || value.isBlank()) {
+            return;
+        }
+        try {
+            if (new java.math.BigDecimal(value.trim()).compareTo(java.math.BigDecimal.ZERO) < 0) {
+                throw new BusinessException("SYSTEM_CONFIG_DECIMAL_INVALID", "金额或比例配置不能小于 0");
+            }
+        } catch (NumberFormatException exception) {
+            throw new BusinessException("SYSTEM_CONFIG_DECIMAL_INVALID", "金额或比例配置必须是数字");
+        }
+    }
+
+    /**
+     * 校验配置枚举值，空值保留给默认值回落，不写入未知枚举。
+     */
+    private String normalizeChoice(String value, Set<String> candidates, String message) {
+        if (value == null || value.isBlank()) {
+            return null;
+        }
+        var normalized = value.trim();
+        if (!candidates.contains(normalized)) {
+            throw new BusinessException("SYSTEM_CONFIG_CHOICE_INVALID", message);
+        }
+        return normalized;
+    }
+
+    /**
+     * 返回布尔开关键集合，后台保存和前台读取共用同一解析口径。
+     */
+    private Set<String> booleanConfigKeys() {
+        return Set.of(
+                HOME_LOGIN_REQUIRED_KEY,
+                HOME_PROXY_BUTTON_ENABLED_KEY,
+                HOME_INVITE_BUTTON_ENABLED_KEY,
+                HOME_FORCE_NOTICE_ENABLED_KEY,
+                HOME_VIDEO_ENABLED_KEY,
+                DOWNLOAD_PAGE_ENABLED_KEY,
+                WITHDRAW_ENABLED_KEY,
+                AUTO_WITHDRAW_ENABLED_KEY,
+                RECHARGE_BONUS_ENABLED_KEY,
+                REGISTER_MESSAGE_ENABLED_KEY
+        );
     }
 
     /**
@@ -500,6 +732,16 @@ public class ContentService {
             index++;
         }
         return Integer.MAX_VALUE;
+    }
+
+    /**
+     * 清理系统配置值，数据库配置值不允许 NULL，空白配置统一存为空字符串。
+     */
+    private String normalizeConfigValue(String value) {
+        if (value == null || value.isBlank()) {
+            return "";
+        }
+        return value.trim();
     }
 
     /**

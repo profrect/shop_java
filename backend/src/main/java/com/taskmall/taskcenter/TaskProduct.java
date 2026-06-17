@@ -29,6 +29,45 @@ public class TaskProduct {
     private BigDecimal price = BigDecimal.ZERO;
 
     @Column(nullable = false)
+    private Integer investmentDays = 1;
+
+    @Column(nullable = false, precision = 12, scale = 4)
+    private BigDecimal dailyYieldRate = BigDecimal.ZERO;
+
+    @Column(nullable = false, length = 32)
+    private String yieldType = "FIXED";
+
+    @Column(nullable = false, length = 32)
+    private String salesStatus = "ON_SALE";
+
+    @Column(nullable = false, length = 32)
+    private String dividendType = "AFTER_REVIEW";
+
+    @Column(length = 64)
+    private String dividendTime;
+
+    @Column(nullable = false)
+    private Boolean immediateDividend = false;
+
+    @Column(nullable = false, precision = 24, scale = 8)
+    private BigDecimal bonusAmount = BigDecimal.ZERO;
+
+    @Column(nullable = false, precision = 24, scale = 8)
+    private BigDecimal maxInvestAmount = BigDecimal.ZERO;
+
+    @Column(nullable = false)
+    private Integer purchasedProgress = 0;
+
+    @Column(nullable = false, precision = 24, scale = 8)
+    private BigDecimal originalPrice = BigDecimal.ZERO;
+
+    @Column(nullable = false, length = 32)
+    private String productType = "INVESTMENT";
+
+    @Column(length = 1000)
+    private String investmentNote;
+
+    @Column(nullable = false)
     private Integer sortOrder = 0;
 
     @Column(nullable = false)
@@ -119,6 +158,110 @@ public class TaskProduct {
      */
     public void setPrice(BigDecimal price) {
         this.price = price;
+    }
+
+    public Integer getInvestmentDays() {
+        return investmentDays;
+    }
+
+    public void setInvestmentDays(Integer investmentDays) {
+        this.investmentDays = investmentDays;
+    }
+
+    public BigDecimal getDailyYieldRate() {
+        return dailyYieldRate;
+    }
+
+    public void setDailyYieldRate(BigDecimal dailyYieldRate) {
+        this.dailyYieldRate = dailyYieldRate;
+    }
+
+    public String getYieldType() {
+        return yieldType;
+    }
+
+    public void setYieldType(String yieldType) {
+        this.yieldType = yieldType;
+    }
+
+    public String getSalesStatus() {
+        return salesStatus;
+    }
+
+    public void setSalesStatus(String salesStatus) {
+        this.salesStatus = salesStatus;
+    }
+
+    public String getDividendType() {
+        return dividendType;
+    }
+
+    public void setDividendType(String dividendType) {
+        this.dividendType = dividendType;
+    }
+
+    public String getDividendTime() {
+        return dividendTime;
+    }
+
+    public void setDividendTime(String dividendTime) {
+        this.dividendTime = dividendTime;
+    }
+
+    public Boolean getImmediateDividend() {
+        return immediateDividend;
+    }
+
+    public void setImmediateDividend(Boolean immediateDividend) {
+        this.immediateDividend = immediateDividend;
+    }
+
+    public BigDecimal getBonusAmount() {
+        return bonusAmount;
+    }
+
+    public void setBonusAmount(BigDecimal bonusAmount) {
+        this.bonusAmount = bonusAmount;
+    }
+
+    public BigDecimal getMaxInvestAmount() {
+        return maxInvestAmount;
+    }
+
+    public void setMaxInvestAmount(BigDecimal maxInvestAmount) {
+        this.maxInvestAmount = maxInvestAmount;
+    }
+
+    public Integer getPurchasedProgress() {
+        return purchasedProgress;
+    }
+
+    public void setPurchasedProgress(Integer purchasedProgress) {
+        this.purchasedProgress = purchasedProgress;
+    }
+
+    public BigDecimal getOriginalPrice() {
+        return originalPrice;
+    }
+
+    public void setOriginalPrice(BigDecimal originalPrice) {
+        this.originalPrice = originalPrice;
+    }
+
+    public String getProductType() {
+        return productType;
+    }
+
+    public void setProductType(String productType) {
+        this.productType = productType;
+    }
+
+    public String getInvestmentNote() {
+        return investmentNote;
+    }
+
+    public void setInvestmentNote(String investmentNote) {
+        this.investmentNote = investmentNote;
     }
 
     /**

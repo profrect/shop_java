@@ -23,7 +23,7 @@
         <h1>{{ siteConfig.siteName || t('appName') }}</h1>
         <p>{{ siteConfig.companyIntro || t('home.defaultIntro') }}</p>
       </div>
-      <van-button type="primary" round to="/tasks">{{ t('home.enterTasks') }}</van-button>
+      <van-button type="primary" round :to="homePrimaryRoute">{{ homePrimaryText }}</van-button>
     </section>
 
     <van-notice-bar
@@ -45,9 +45,9 @@
         <span>{{ t('home.quick.tasks') }}</span>
         <strong>Tasks</strong>
       </RouterLink>
-      <RouterLink to="/task-center" class="quick-card">
-        <span>任务中心</span>
-        <strong>Center</strong>
+      <RouterLink :to="taskCenterRoute" class="quick-card">
+        <span>{{ taskCenterTitle }}</span>
+        <strong>{{ taskCenterStrong }}</strong>
       </RouterLink>
       <RouterLink to="/share-tasks" class="quick-card">
         <span>{{ t('home.quick.share') }}</span>
@@ -65,9 +65,25 @@
         <span>{{ t('nav.messages') }}</span>
         <strong>{{ unreadMessageCount ? `${unreadMessageCount} ${t('home.unreadSuffix')}` : 'Message' }}</strong>
       </RouterLink>
-      <RouterLink to="/account" class="quick-card">
+      <RouterLink :to="siteConfig.homeInviteButtonEnabled === false ? '/account' : '/invite'" class="quick-card">
         <span>{{ t('home.quick.invite') }}</span>
         <strong>Invite</strong>
+      </RouterLink>
+      <RouterLink v-if="siteConfig.homeProxyButtonEnabled !== false" to="/proxy" class="quick-card">
+        <span>代理合作</span>
+        <strong>Agency</strong>
+      </RouterLink>
+      <RouterLink v-if="siteConfig.whitepaperUrl" to="/whitepaper" class="quick-card">
+        <span>白皮书</span>
+        <strong>Whitepaper</strong>
+      </RouterLink>
+      <RouterLink v-if="siteConfig.downloadPageEnabled" to="/download" class="quick-card">
+        <span>下载中心</span>
+        <strong>Download</strong>
+      </RouterLink>
+      <RouterLink to="/content" class="quick-card">
+        <span>帮助公告</span>
+        <strong>Content</strong>
       </RouterLink>
     </section>
 
@@ -79,6 +95,14 @@
         <van-tag type="warning">任务大厅</van-tag>
         <van-tag type="danger">邀请返佣</van-tag>
       </div>
+    </section>
+
+    <section v-if="siteConfig.homeVideoEnabled && siteConfig.homeVideoUrl" class="panel content-panel">
+      <div class="section-heading">
+        <h2>平台视频</h2>
+        <span>VIDEO</span>
+      </div>
+      <video class="home-video" controls playsinline :src="siteConfig.homeVideoUrl" />
     </section>
 
     <section v-if="siteConfig.companyIntro || siteConfig.customerServiceUrl" class="panel content-panel">
@@ -174,6 +198,11 @@
       </section>
     </van-popup>
 
+    <a v-if="floatingServiceUrl" class="floating-service" :href="floatingServiceUrl" target="_blank" rel="noopener noreferrer">
+      <img v-if="siteConfig.floatingServiceIconUrl" :src="siteConfig.floatingServiceIconUrl" alt="service" />
+      <span v-else>客服</span>
+    </a>
+
     <BottomNav />
   </main>
 </template>
@@ -207,6 +236,14 @@ const notificationPopupVisible = ref(false)
 const announcementVisible = ref(false)
 const articleVisible = ref(false)
 const selectedArticle = ref<ContentArticle | null>(null)
+
+const investmentMode = computed(() => siteConfig.value.systemPlayMode === 'INVESTMENT_PROJECT')
+const homePrimaryRoute = computed(() => investmentMode.value ? '/investments' : '/tasks')
+const homePrimaryText = computed(() => investmentMode.value ? '进入投资项目' : t('home.enterTasks'))
+const taskCenterRoute = computed(() => investmentMode.value ? '/investments' : '/task-center')
+const taskCenterTitle = computed(() => investmentMode.value ? '投资项目' : '任务中心')
+const taskCenterStrong = computed(() => investmentMode.value ? 'Invest' : 'Center')
+const floatingServiceUrl = computed(() => siteConfig.value.salesmartlySrcUrl || siteConfig.value.customerServiceUrl || '')
 
 // 当前公告弹窗按后台排序依次展示，用户关闭后再展示下一条，避免多个弹窗同时堆叠。
 const currentNotificationPopup = computed(() => notificationPopups.value[notificationPopupIndex.value] ?? null)
